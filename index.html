@@ -30,6 +30,8 @@ a{color:inherit;text-decoration:none}
 .side{display:flex;align-items:center;gap:12px}
 .flag{width:26px;height:17px;border-radius:2px;display:block}
 .lg{background:none;border:0;cursor:pointer;font-weight:700;font-size:.85rem;color:var(--acc);padding:6px 4px}
+.reg-btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:800;font-size:.85rem;cursor:pointer;white-space:nowrap;box-shadow:0 3px 10px rgba(198,40,40,.16)}
+.reg-btn:hover{background:var(--acc2)}
 .tabs{grid-column:1/-1;display:flex;gap:4px;background:var(--pill);border-radius:16px;padding:6px}
 .tabs a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 4px;border-radius:12px;font-weight:600;font-size:.82rem;color:var(--mute);white-space:nowrap}
 .tabs a.on{background:var(--sel);color:var(--ink);font-weight:800}
@@ -155,6 +157,15 @@ footer b{display:block;font-weight:800}footer span{color:var(--mute);font-size:.
 @media(max-width:380px){.tabs a .i{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
+
+.auth-switch{display:flex;gap:7px;margin:14px 0 16px;background:#f5f6fa;padding:5px;border-radius:13px}
+.auth-switch button{flex:1;border:0;background:transparent;border-radius:10px;padding:9px 7px;font-size:.82rem;font-weight:800;color:var(--mute);cursor:pointer}
+.auth-switch button.active{background:#fff;color:var(--acc);box-shadow:0 2px 8px rgba(25,35,75,.07)}
+.auth-hint{font-size:.78rem;color:var(--mute);margin:8px 0 12px;line-height:1.45}
+.md select{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;font:inherit;color:var(--ink)}
+.md .field-help{font-size:.75rem;color:var(--mute);margin-top:5px}
+.md .required{color:var(--acc)}
+
 /* ---------- client-ready visual refinement ---------- */
 :root{scroll-padding-top:100px}
 body{background:#f5f6fa;color:#20243a}
@@ -241,6 +252,7 @@ footer{background:#fff;border-top:1px solid #e9ebf1}
   </a>
   <div class="side">
     <button class="lg" id="loginBtn" type="button">Войти</button>
+    <button class="reg-btn" id="registerBtn" type="button">Регистрация</button>
     <svg class="flag" viewBox="0 0 30 20" role="img" aria-label="Флаг ПМР"><rect width="30" height="20" fill="#C62828"/><rect y="6" width="30" height="8" fill="#1B8A3C"/></svg>
   </div>
   <nav class="tabs" id="tabs" aria-label="Разделы">
@@ -268,11 +280,42 @@ footer{background:#fff;border-top:1px solid #e9ebf1}
 </div></div>
 
 <div class="mb" id="loginM" role="dialog" aria-modal="true" aria-labelledby="loginT"><div class="md">
-  <h2 id="loginT">Вход</h2>
-  <label for="lLogin">Логин</label><input id="lLogin" autocomplete="username">
-  <label for="lPass">Пароль</label><input id="lPass" type="password" autocomplete="current-password">
-  <div class="msg" id="lInfo" role="status"></div>
-  <div class="acts"><button class="btn" id="lSend" type="button">Войти</button><button class="btn ghost" data-x type="button">Закрыть</button></div>
+  <h2 id="loginT">Личный кабинет</h2>
+  <div class="auth-switch">
+    <button type="button" class="active" data-auth-tab="login">Вход</button>
+    <button type="button" data-auth-tab="user">Регистрация</button>
+    <button type="button" data-auth-tab="org">Организация</button>
+  </div>
+  <section id="loginPane">
+    <label for="lLogin">Логин или электронная почта</label><input id="lLogin" autocomplete="username">
+    <label for="lPass">Пароль</label><input id="lPass" type="password" autocomplete="current-password">
+    <div class="msg" id="lInfo" role="status"></div>
+    <div class="acts"><button class="btn" id="lSend" type="button">Войти</button><button class="btn ghost" data-x type="button">Закрыть</button></div>
+  </section>
+  <section id="userRegPane" hidden>
+    <p class="auth-hint">Создай аккаунт, чтобы сохранять избранное и следить за своими заявками.</p>
+    <label for="uName">Имя <span class="required">*</span></label><input id="uName" autocomplete="name" maxlength="80">
+    <label for="uEmail">Электронная почта <span class="required">*</span></label><input id="uEmail" type="email" autocomplete="email">
+    <label for="uPass">Пароль <span class="required">*</span></label><input id="uPass" type="password" autocomplete="new-password" minlength="8">
+    <label for="uCity">Город</label><input id="uCity" autocomplete="address-level2">
+    <p class="auth-hint">Уведомления будут отображаться на сайте.</p>
+    <div class="msg" id="uInfo" role="status"></div>
+    <div class="acts"><button class="btn" id="uRegister" type="button">Создать аккаунт</button><button class="btn ghost" data-x type="button">Закрыть</button></div>
+  </section>
+  <section id="orgRegPane" hidden>
+    <p class="auth-hint">Регистрация организации требует персонального 8-значного кода, выданного администратором сайта.</p>
+    <label for="oName">Название организации <span class="required">*</span></label><input id="oName" maxlength="120">
+    <label for="oType">Тип организации <span class="required">*</span></label><select id="oType"><option value="">Выберите тип</option><option>Школа</option><option>Кружок</option><option>Секция</option><option>Волонтёрский отряд</option><option>IT-клуб</option><option>Спортшкола</option><option>Дом культуры</option><option>Библиотека</option><option>Другое</option></select>
+    <label for="oCity">Город <span class="required">*</span></label><input id="oCity">
+    <label for="oDesc">Что ваша организация предлагает детям?</label><textarea id="oDesc" rows="3" maxlength="1500"></textarea>
+    <label for="oContact">Контактный телефон или Telegram</label><input id="oContact">
+    <label for="oEmail">Электронная почта для входа <span class="required">*</span></label><input id="oEmail" type="email" autocomplete="email">
+    <label for="oPass">Пароль <span class="required">*</span></label><input id="oPass" type="password" autocomplete="new-password" minlength="8">
+    <label for="oCode">Код организации (8 знаков) <span class="required">*</span></label><input id="oCode" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" placeholder="00000000">
+    <p class="field-help">🔑 Этот код берётся у администратора сайта — напишите администратору, чтобы получить код для вашей организации.</p>
+    <div class="msg" id="oInfo" role="status"></div>
+    <div class="acts"><button class="btn" id="oRegister" type="button">Зарегистрировать организацию</button><button class="btn ghost" data-x type="button">Закрыть</button></div>
+  </section>
 </div></div>
 
 <script>
@@ -470,17 +513,55 @@ $("#aSend").onclick = async () => {
   } catch (e) { i.textContent = "Не удалось отправить заявку. Попробуйте позже."; }
 };
 function authUI() { $("#loginBtn").textContent = sessionStorage.getItem("yp_token") ? "Выйти" : "Войти"; }
+$("#registerBtn").onclick = () => { $("#lInfo").textContent = ""; authTab("user"); $("#loginM").classList.add("on"); $("#uName").focus(); };
 $("#loginBtn").onclick = () => {
   if (sessionStorage.getItem("yp_token")) { sessionStorage.removeItem("yp_token"); return authUI(); }
-  $("#lInfo").textContent = ""; $("#loginM").classList.add("on"); $("#lLogin").focus();
+  $("#lInfo").textContent = ""; authTab("login"); $("#loginM").classList.add("on"); $("#lLogin").focus();
 };
 $("#lSend").onclick = async () => {
   const i = $("#lInfo"); i.className = "msg";
   try {
     const j = await api("/api/login", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({login:$("#lLogin").value.trim(), password:$("#lPass").value})});
     sessionStorage.setItem("yp_token", j.token); $("#lPass").value = ""; closeAll(); authUI();
-  } catch (e) { i.textContent = "Неверный логин или пароль."; }
+  } catch (e) { i.textContent = e.message || "Неверный логин или пароль."; }
 };
+
+/* ---------- registration UI ---------- */
+function authTab(which){
+  const panes={login:"#loginPane",user:"#userRegPane",org:"#orgRegPane"};
+  Object.entries(panes).forEach(([k,sel])=>{const el=$(sel);if(el)el.hidden=k!==which;});
+  document.querySelectorAll("[data-auth-tab]").forEach(b=>b.classList.toggle("active",b.dataset.authTab===which));
+  const title=$("#loginT"); if(title)title.textContent=which==="login"?"Вход":which==="user"?"Регистрация пользователя":"Регистрация организации";
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-auth-tab]");
+  if(b)authTab(b.dataset.authTab);
+});
+function showAuthMessage(id,message,ok=false){const el=$(id);el.className=ok?"msg ok":"msg";el.textContent=message;}
+$("#uRegister").onclick=async()=>{
+  const name=$("#uName").value.trim(),email=$("#uEmail").value.trim(),password=$("#uPass").value,city=$("#uCity").value.trim();
+  if(!name||!email||!password){showAuthMessage("#uInfo","Заполните имя, электронную почту и пароль.");return;}
+  if(password.length<8){showAuthMessage("#uInfo","Пароль должен содержать не менее 8 символов.");return;}
+  const payload={name,email,password,city,type:"user",authMethod:"email",notifySite:true};
+  try{
+    const j=await api("/api/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    if(j.token)sessionStorage.setItem("yp_token",j.token);
+    showAuthMessage("#uInfo",j.message||"Регистрация прошла успешно.",true);
+    if(j.token){authUI();setTimeout(closeAll,700);}
+  }catch(err){showAuthMessage("#uInfo",err.message||"Не удалось зарегистрироваться. Проверьте подключение сервера.");}
+};
+$("#oRegister").onclick=async()=>{
+  const payload={name:$("#oName").value.trim(),type:$("#oType").value,city:$("#oCity").value.trim(),description:$("#oDesc").value.trim(),phone:$("#oContact").value.trim(),email:$("#oEmail").value.trim(),password:$("#oPass").value,code:$("#oCode").value.trim()};
+  if(!payload.name||!payload.type||!payload.city||!payload.email||!payload.password||!/^\d{8}$/.test(payload.code)){showAuthMessage("#oInfo","Заполните обязательные поля и укажите 8-значный код.");return;}
+  if(payload.password.length<8){showAuthMessage("#oInfo","Пароль должен содержать не менее 8 символов.");return;}
+  try{
+    const j=await api("/api/orgs/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    if(j.token)sessionStorage.setItem("yp_token",j.token);
+    showAuthMessage("#oInfo",j.message||"Заявка организации отправлена.",true);
+    if(j.token){authUI();setTimeout(closeAll,700);}
+  }catch(err){showAuthMessage("#oInfo",err.message||"Не удалось зарегистрировать организацию. Проверьте код и подключение сервера.");}
+};
+
 authUI(); load();
 </script>
 </body>
