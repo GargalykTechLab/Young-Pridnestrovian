@@ -468,17 +468,50 @@ function vEvent(id) {
     <button class="btn" data-apply>Связаться через платформу</button></div></div>`;
 }
 
+/* ---------- admin view ---------- */
+function vAdmin() {
+  if (sessionStorage.getItem("yp_role") !== "admin" || !sessionStorage.getItem("yp_token")) {
+    return `<section class="panel"><h1>Доступ закрыт</h1><p>Войдите под учётной записью администратора.</p><button class="btn" id="adminLogin">Войти</button></section>`;
+  }
+  return `<section class="panel">
+    <div class="tags"><span class="tag t-free">Администратор</span></div>
+    <h1>Панель администратора</h1>
+    <p>Вы вошли как администратор сайта «Юный Приднестровец».</p>
+    <div class="note"><b>Подключение управления данными</b><br>Сервер пока возвращает пустые списки для пользователей, заявок и кодов. Поэтому здесь ещё нельзя просматривать или изменять реальные записи Google Sheets.</div>
+    <div class="acts"><button class="btn" id="adminRefresh" type="button">Проверить доступ</button><button class="btn ghost" id="adminExit" type="button">Выйти из админки</button></div>
+    <div class="msg" id="adminInfo" role="status"></div>
+  </section>`;
+}
+
 /* ---------- router ---------- */
 function route() {
   const h = location.hash.replace(/^#\/?/, "") || "home", [r, id] = h.split("/");
-  const key = ["home","search","cal","orgs"].includes(r) ? r : r === "event" ? "search" : "home";
+  const key = ["home","search","cal","orgs"].includes(r) ? r : r === "event" ? "search" : r === "admin" ? "admin" : "home";
   document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.r === key));
-  document.title = {home:"Юный Приднестровец — возможности рядом",search:"Поиск — Юный Приднестровец",cal:"Календарь — Юный Приднестровец",orgs:"Организации — Юный Приднестровец"}[key];
+  document.title = {home:"Юный Приднестровец — возможности рядом",search:"Поиск — Юный Приднестровец",cal:"Календарь — Юный Приднестровец",orgs:"Организации — Юный Приднестровец",admin:"Админ-панель — Юный Приднестровец"}[key];
   const app = $("#app");
-  app.innerHTML = r === "event" ? vEvent(decodeURIComponent(id || "")) : {home:vHome,search:vSearch,cal:vCal,orgs:vOrgs}[key]();
+  app.innerHTML = r === "event" ? vEvent(decodeURIComponent(id || "")) : {home:vHome,search:vSearch,cal:vCal,orgs:vOrgs,admin:vAdmin}[key]();
   if (key === "search" && r !== "event") fillRes();
 }
 window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
+document.addEventListener("click", async e => {
+  if (e.target.id === "adminLogin") {
+    $("#lInfo").textContent = ""; authTab("login"); $("#loginM").classList.add("on"); $("#lLogin").focus();
+  }
+  if (e.target.id === "adminExit") {
+    sessionStorage.removeItem("yp_token"); sessionStorage.removeItem("yp_role"); authUI(); location.hash = "#/home";
+  }
+  if (e.target.id === "adminRefresh") {
+    const info = $("#adminInfo");
+    try {
+      const token = sessionStorage.getItem("yp_token");
+      const response = await fetch(API_URL + "/api/admin", {headers:{Authorization:"Bearer " + token}});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Сервер отклонил доступ");
+      info.className = "msg ok"; info.textContent = "Доступ администратора подтверждён. Пока сервер отдаёт пустые списки.";
+    } catch (err) { info.className = "msg"; info.textContent = err.message || "Не удалось проверить доступ."; }
+  }
+});
 
 /* ---------- events ---------- */
 const closeAll = () => document.querySelectorAll(".mb").forEach(b => b.classList.remove("on"));
@@ -512,17 +545,30 @@ $("#aSend").onclick = async () => {
     i.className = "msg ok"; i.textContent = "Заявка отправлена. Организатор свяжется с вами.";
   } catch (e) { i.textContent = "Не удалось отправить заявку. Попробуйте позже."; }
 };
-function authUI() { $("#loginBtn").textContent = sessionStorage.getItem("yp_token") ? "Выйти" : "Войти"; }
+function authUI() {
+  const token = sessionStorage.getItem("yp_token");
+  const role = sessionStorage.getItem("yp_role");
+  $("#loginBtn").textContent = token ? "Выйти" : "Войти";
+  const adminLink = document.querySelector('[data-admin-link]');
+  if (adminLink) adminLink.hidden = role !== "admin";
+}
 $("#registerBtn").onclick = () => { $("#lInfo").textContent = ""; authTab("user"); $("#loginM").classList.add("on"); $("#uName").focus(); };
 $("#loginBtn").onclick = () => {
-  if (sessionStorage.getItem("yp_token")) { sessionStorage.removeItem("yp_token"); return authUI(); }
+  if (sessionStorage.getItem("yp_token")) { sessionStorage.removeItem("yp_token"); sessionStorage.removeItem("yp_role"); if(location.hash === "#/admin") location.hash = "#/home"; return authUI(); }
   $("#lInfo").textContent = ""; authTab("login"); $("#loginM").classList.add("on"); $("#lLogin").focus();
 };
 $("#lSend").onclick = async () => {
   const i = $("#lInfo"); i.className = "msg";
   try {
     const j = await api("/api/login", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({login:$("#lLogin").value.trim(), password:$("#lPass").value})});
-    sessionStorage.setItem("yp_token", j.token); $("#lPass").value = ""; closeAll(); authUI();
+    if (!j.token) throw new Error("Сервер не выдал токен входа.");
+    sessionStorage.setItem("yp_token", j.token);
+    sessionStorage.setItem("yp_role", j.role || "youth");
+    $("#lPass").value = "";
+    closeAll();
+    authUI();
+    if (j.role === "admin") location.hash = "#/admin";
+    else if (location.hash === "#/admin") location.hash = "#/home";
   } catch (e) { i.textContent = e.message || "Неверный логин или пароль."; }
 };
 
@@ -545,7 +591,7 @@ $("#uRegister").onclick=async()=>{
   const payload={name,email,password,city,type:"user",authMethod:"email",notifySite:true};
   try{
     const j=await api("/api/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-    if(j.token)sessionStorage.setItem("yp_token",j.token);
+    if(j.token){sessionStorage.setItem("yp_token",j.token);sessionStorage.setItem("yp_role",j.role||"youth");}
     showAuthMessage("#uInfo",j.message||"Регистрация прошла успешно.",true);
     if(j.token){authUI();setTimeout(closeAll,700);}
   }catch(err){showAuthMessage("#uInfo",err.message||"Не удалось зарегистрироваться. Проверьте подключение сервера.");}
@@ -556,7 +602,7 @@ $("#oRegister").onclick=async()=>{
   if(payload.password.length<8){showAuthMessage("#oInfo","Пароль должен содержать не менее 8 символов.");return;}
   try{
     const j=await api("/api/orgs/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-    if(j.token)sessionStorage.setItem("yp_token",j.token);
+    if(j.token){sessionStorage.setItem("yp_token",j.token);sessionStorage.setItem("yp_role",j.role||"youth");}
     showAuthMessage("#oInfo",j.message||"Заявка организации отправлена.",true);
     if(j.token){authUI();setTimeout(closeAll,700);}
   }catch(err){showAuthMessage("#oInfo",err.message||"Не удалось зарегистрировать организацию. Проверьте код и подключение сервера.");}
