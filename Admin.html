@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Админ - Юный Приднестровец</title>
+<style>body{font-family:system-ui,sans-serif;background:#F7F5F1;margin:0;padding:20px} .box{max-width:420px;margin:40px auto;background:#fff;border-radius:18px;padding:20px} input{width:100%;padding:12px;border-radius:12px;border:2px solid #E9E1D6;margin-top:8px;box-sizing:border-box} button{width:100%;padding:12px;border-radius:12px;background:#1A1A1A;color:#fff;font-weight:700;margin-top:12px;border:0} .msg{color:#C62828;margin-top:10px} a{color:#1B8A3C}</style></head><body>
+<div class="box"><h2>Вход админа</h2><p style="color:#666;font-size:13px">Проверка только на сервере. Пароль в коде не хранится.</p>
+<input id="login" value="VasiliyGargalyk1331$"><input id="pass" type="password" placeholder="Твой новый пароль">
+<button onclick="doLogin()">Войти</button><div id="err" class="msg"></div><p><a href="/">← На главную</a></p></div>
+<script>
+async function doLogin(){
+  let l=document.getElementById('login').value.trim();
+  let p=document.getElementById('pass').value;
+  let err=document.getElementById('err'); err.innerText='Проверяю...';
+  try{
+    let r=await fetch('https://youngpmr.vasyagarga12.workers.dev/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({login:l,password:p})});
+    if(!r.ok) throw new Error('bad');
+    let j=await r.json();
+    if(j.token){ localStorage.setItem('yp_isAdmin','1'); err.style.color='#1B8A3C'; err.innerText='Успешно! Ты админ. Возвращаю на главную...'; setTimeout(()=>location.href='/',800); }
+    else throw new Error('bad');
+  }catch(e){ err.style.color='#C62828'; err.innerText='Неверный логин или пароль'; }
+}
+</script></body></html>
