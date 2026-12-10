@@ -1,21 +1,43 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Админ - Юный Приднестровец</title>
-<style>body{font-family:system-ui,sans-serif;background:#F7F5F1;margin:0;padding:20px} .box{max-width:420px;margin:40px auto;background:#fff;border-radius:18px;padding:20px} input{width:100%;padding:12px;border-radius:12px;border:2px solid #E9E1D6;margin-top:8px;box-sizing:border-box} button{width:100%;padding:12px;border-radius:12px;background:#1A1A1A;color:#fff;font-weight:700;margin-top:12px;border:0} .msg{color:#C62828;margin-top:10px} a{color:#1B8A3C}</style></head><body>
-<div class="box"><h2>Вход админа</h2><p style="color:#666;font-size:13px">Проверка только на сервере. Пароль в коде не хранится.</p>
-<input id="login" value="VasiliyGargalyk1331$"><input id="pass" type="password" placeholder="Твой новый пароль">
-<button onclick="doLogin()">Войти</button><div id="err" class="msg"></div><p><a href="/">← На главную</a></p></div>
-<script>
-async function doLogin(){
-  let l=document.getElementById('login').value.trim();
-  let p=document.getElementById('pass').value;
-  let err=document.getElementById('err'); err.innerText='Проверяю...';
-  try{
-    let r=await fetch('https://youngpmr.vasyagarga12.workers.dev/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({login:l,password:p})});
-    if(!r.ok) throw new Error('bad');
-    let j=await r.json();
-    if(j.token){ localStorage.setItem('yp_isAdmin','1'); err.style.color='#1B8A3C'; err.innerText='Успешно! Ты админ. Возвращаю на главную...'; setTimeout(()=>location.href='/',800); }
-    else throw new Error('bad');
-  }catch(e){ err.style.color='#C62828'; err.innerText='Неверный логин или пароль'; }
-}
-</script></body></html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="yp-api" content="https://youngpmr.vasyagarga12.workers.dev">
+<title>Вход администратора — Юный Приднестровец</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{font-family:Manrope,system-ui,-apple-system,sans-serif;background:#f5f6fa;color:#20243a;margin:0;padding:20px;min-height:100vh;display:grid;place-items:center}
+.box{width:100%;max-width:420px;background:#fff;border:1px solid #e9ebf1;border-radius:22px;padding:26px;box-shadow:0 12px 34px rgba(25,35,75,.08)}
+h1{margin:0 0 6px;font-size:1.45rem;font-weight:800;letter-spacing:-.03em}
+p{margin:0 0 16px;color:#72798b;font-size:.88rem;line-height:1.45}
+label{display:block;font-size:.84rem;font-weight:700;margin:12px 0 5px}
+input{width:100%;padding:12px 13px;border-radius:12px;border:1px solid #e7e9ef;font:inherit;color:#20243a;background:#fff}
+input:focus{outline:3px solid rgba(198,40,40,.2);border-color:#C62828}
+button{width:100%;padding:13px;border-radius:12px;background:#C62828;color:#fff;font:inherit;font-weight:800;margin-top:16px;border:0;cursor:pointer;box-shadow:0 6px 15px rgba(198,40,40,.16)}
+button:hover{background:#a91f1f}
+button:disabled{opacity:.65;cursor:wait}
+.msg{color:#C62828;margin-top:12px;font-size:.88rem;font-weight:700;min-height:1.2em}
+.msg.ok{color:#1B8A3C}
+.back{display:inline-block;margin-top:14px;color:#20294f;font-weight:700;font-size:.88rem;text-decoration:none}
+.back:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<form class="box" id="adminForm">
+  <h1>Вход администратора</h1>
+  <p>Проверка выполняется на сервере. Логин и пароль не хранятся в коде сайта.</p>
+  <label for="login">Логин администратора</label>
+  <input id="login" autocomplete="username" placeholder="Введите логин" required>
+  <label for="pass">Пароль</label>
+  <input id="pass" type="password" autocomplete="current-password" placeholder="Введите пароль" required>
+  <button id="submitBtn" type="submit">Войти в админ-панель</button>
+  <div id="err" class="msg" role="status"></div>
+  <a class="back" href="./#/home">← На главную</a>
+</form>
+<script src="admin.js" defer></script>
+</body>
+</html>

@@ -6,223 +6,273 @@
 <title>Юный Приднестровец — Возможности рядом</title>
 <meta name="description" content="Кружки, секции, олимпиады, волонтёрство и события для школьников Приднестровья в одном месте.">
 <meta name="theme-color" content="#C62828">
+<meta name="yp-api" content="https://youngpmr.vasyagarga12.workers.dev">
+<link rel="canonical" href="https://young-pridnestrovian.duckdns.org/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Юный Приднестровец">
+<meta property="og:title" content="Юный Приднестровец — Кружки, секции и события ПМР">
+<meta property="og:description" content="Платформа возможностей для школьников Приднестровья: бесплатные и платные секции, олимпиады, творчество, волонтёрство и календарь событий.">
+<meta property="og:url" content="https://young-pridnestrovian.duckdns.org/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23C62828' d='M12 22S4 14.5 4 9.5a8 8 0 0 1 16 0C20 14.5 12 22 12 22z'/%3E%3Ccircle cx='12' cy='9.5' r='3.6' fill='white'/%3E%3Ccircle cx='12' cy='9.5' r='2.3' fill='%231B8A3C'/%3E%3Ccircle cx='12' cy='9.5' r='1' fill='%23FFC400'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#20243a;--navy:#20294f;--bg:#f5f6fa;--line:#e7e9ef;--acc:#C62828;--acc2:#a91f1f;--mute:#72798b;--pill:#f4e7e7;--sel:#f8dddd;--green:#1B8A3C;--yellow:#FFC400;--shadow:0 12px 34px rgba(25,35,75,.08)}
+:root{--ink:#20243a;--navy:#20294f;--bg:#f5f6fa;--line:#e7e9ef;--acc:#C62828;--acc2:#a91f1f;--mute:#72798b;--pill:#f4e7e7;--sel:#fff0f0;--green:#1B8A3C;--yellow:#FFC400;--shadow:0 12px 34px rgba(25,35,75,.08);scroll-padding-top:100px}
 *{box-sizing:border-box;margin:0}
-html{-webkit-text-size-adjust:100%}
-body{font-family:Manrope,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;min-height:100vh;display:flex;flex-direction:column}
-button,input{font:inherit;color:inherit}
+html{-webkit-text-size-adjust:100%;overflow-x:hidden}
+body{font-family:Manrope,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
 a{color:inherit;text-decoration:none}
 .i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.wrap{max-width:1120px;margin:0 auto;padding:0 16px;width:100%}
+.wrap{max-width:1120px;margin:0 auto;padding:0 14px;width:100%}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+
 /* header */
-.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-.hd{display:grid;grid-template-columns:1fr auto;gap:10px 12px;align-items:center;padding-top:12px;padding-bottom:12px}
-.brand{display:flex;align-items:center;gap:10px}
-.brand svg{width:36px;height:36px;flex:none}
-.brand b{display:block;font-weight:800;font-size:1.05rem;line-height:1.15}
-.brand small{display:block;font-size:.8rem;color:var(--mute);font-weight:600}
-.side{display:flex;align-items:center;gap:12px}
-.flag{width:26px;height:17px;border-radius:2px;display:block}
-.lg{background:none;border:0;cursor:pointer;font-weight:700;font-size:.85rem;color:var(--acc);padding:6px 4px}
-.reg-btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:800;font-size:.85rem;cursor:pointer;white-space:nowrap;box-shadow:0 3px 10px rgba(198,40,40,.16)}
+.top{background:#fff;border-bottom:1px solid #eceef3;box-shadow:0 4px 18px rgba(25,35,75,.045);position:sticky;top:0;z-index:10}
+.hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 8px;align-items:center;padding-top:10px;padding-bottom:10px}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.brand svg{width:34px;height:34px;flex:none}
+.brand>span{min-width:0}
+.brand b{display:block;font-weight:800;font-size:.98rem;line-height:1.15;letter-spacing:-.035em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small{display:block;font-size:.74rem;color:var(--mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side{display:flex;align-items:center;gap:6px;flex:none}
+.flag{width:24px;height:16px;border-radius:2px;display:block;overflow:hidden;flex:none}
+.lg{background:none;border:0;cursor:pointer;font-weight:700;font-size:.82rem;color:var(--acc);padding:6px 6px;white-space:nowrap}
+.lg:hover{text-decoration:underline}
+.reg-btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-weight:800;font-size:.82rem;cursor:pointer;white-space:nowrap;box-shadow:0 3px 10px rgba(198,40,40,.16);transition:background .18s}
 .reg-btn:hover{background:var(--acc2)}
-.tabs{grid-column:1/-1;display:flex;gap:4px;background:var(--pill);border-radius:16px;padding:6px}
-.tabs a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 4px;border-radius:12px;font-weight:600;font-size:.82rem;color:var(--mute);white-space:nowrap}
-.tabs a.on{background:var(--sel);color:var(--ink);font-weight:800}
+.cab-btn{background:#f0f2f9;color:var(--navy);border:1px solid #dfe3f0;border-radius:10px;padding:7px 11px;font-weight:800;font-size:.82rem;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.cab-btn:hover{background:#e5e9f6}
+.tabs{grid-column:1/-1;display:flex;gap:3px;background:#f5f6fa;border:1px solid #eceef3;border-radius:14px;padding:4px;width:100%;max-width:100%}
+.tabs a{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border-radius:11px;font-weight:600;font-size:.8rem;color:var(--mute);white-space:nowrap;transition:background .18s,color .18s}
+.tabs a.on{background:var(--sel);color:var(--acc);font-weight:800;box-shadow:0 2px 8px rgba(198,40,40,.07)}
+
 /* layout */
-main{flex:1;padding:20px 0 48px}
-h1{font-size:2rem;font-weight:800;line-height:1.15;margin-bottom:16px}
-h2{font-size:1.5rem;font-weight:800;margin:28px 0 14px}
-.hero{background:var(--navy);color:#fff;border-radius:24px;padding:24px 20px}
-.hero small{display:block;color:#b9bdf5;font-size:.75rem;font-weight:700;letter-spacing:.12em;margin-bottom:10px}
-.hero h1{font-size:2.3rem;margin-bottom:12px}
-.hero p{color:#d6d9f7;max-width:46ch;margin-bottom:20px;font-weight:500}
-.sb{display:flex;align-items:center;gap:8px;background:#fff;border-radius:16px;padding:8px 8px 8px 14px;max-width:560px}
+main{flex:1;padding:18px 0 48px}
+h1{font-size:1.85rem;font-weight:800;line-height:1.15;margin-bottom:16px;letter-spacing:-.035em}
+h2{font-size:1.4rem;font-weight:800;margin:28px 0 14px;letter-spacing:-.035em}
+h3{letter-spacing:-.03em}
+.hero{background:var(--navy);color:#fff;border-radius:24px;padding:24px 20px;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(32,41,79,.13)}
+.hero:after{content:"";position:absolute;width:330px;height:330px;border:1px solid rgba(255,255,255,.09);border-radius:50%;right:4%;top:-150px;box-shadow:0 0 0 34px rgba(255,255,255,.025),0 0 0 72px rgba(255,255,255,.02);pointer-events:none}
+.hero>*{position:relative;z-index:1}
+.hero small{display:block;color:#d6d9e9;font-size:.74rem;font-weight:700;letter-spacing:.16em;margin-bottom:10px}
+.hero h1{font-size:2.1rem;margin-bottom:12px}
+.hero p{color:#e0e3ef;max-width:46ch;margin-bottom:20px;font-weight:500}
+.sb{display:flex;align-items:center;gap:8px;background:#fff;border-radius:16px;padding:6px 6px 6px 14px;max-width:560px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
 .sb .i{color:var(--mute)}
 .sb input{flex:1;min-width:0;border:0;outline:0;background:none;padding:8px 0;color:var(--ink)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 20px;font-weight:800;cursor:pointer}
-.btn:hover{background:var(--acc2)}
-.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--acc);color:#fff;border:0;border-radius:12px;padding:11px 18px;font-weight:800;cursor:pointer;box-shadow:0 6px 15px rgba(198,40,40,.16);transition:transform .18s,background .18s}
+.btn:hover{background:var(--acc2);transform:translateY(-1px)}
+.btn:disabled{opacity:.65;cursor:wait;transform:none}
+.btn.sm{padding:8px 13px;font-size:.84rem;border-radius:10px;box-shadow:none}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}
 .btn.ghost:hover{background:var(--bg)}
+.btn.ok{background:var(--green);box-shadow:none}
+.btn.ok:hover{background:#157030}
+.btn.danger{background:#fff;color:var(--acc);border:1px solid #f0c9c9;box-shadow:none}
+.btn.danger:hover{background:#fff0f0}
+
 .dirs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.dir{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;cursor:pointer;text-align:left}
-.dir:hover{border-color:#b8bff0}
-.ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center}
+.dir{background:#fff;border:1px solid #e9ebf1;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;cursor:pointer;text-align:left;box-shadow:0 4px 14px rgba(25,35,75,.025);transition:transform .18s,border-color .18s,box-shadow .18s}
+.dir:hover{border-color:#efc4c4;box-shadow:0 10px 25px rgba(25,35,75,.07);transform:translateY(-2px)}
+.ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none}
+.dir>.ic{align-self:center}
 .dir b{display:block;font-weight:800;font-size:1.02rem}
-.dir span{display:block;color:var(--mute);font-size:.85rem}
+.dir>span:last-child{display:block}
+.dir>span:last-child>span{display:block;color:var(--mute);font-size:.84rem}
+
 .grid{display:grid;gap:12px;grid-template-columns:1fr}
-.ev{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:8px}
-.ev:hover{border-color:#b8bff0}
-.ev .dt{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.9rem}
-.ev .dt .i:last-child{margin-left:auto}
-.ev h3{font-size:1.15rem;font-weight:800;line-height:1.25}
-.meta{color:var(--mute);font-weight:500}
-.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
-.tag{border-radius:999px;padding:4px 12px;font-size:.8rem;font-weight:700;background:var(--sel);color:#2c3199}
-.t-creative,.t-paid{background:#f8dfee;color:#9a2a66}
-.t-sport{background:#dbe8ff;color:#1f4e9c}
-.t-vol{background:#ebe2ff;color:#5a37b4}
-.t-event{background:#d6f0f4;color:#12707f}
-.t-free{background:var(--sel);color:#2c3199}
-.note{background:#fff;border:2px dashed var(--line);border-radius:18px;padding:28px 20px;text-align:center;color:var(--mute);font-weight:600}
+.ev{background:#fff;border:1px solid #e9ebf1;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 14px rgba(25,35,75,.025);transition:transform .18s,border-color .18s,box-shadow .18s;position:relative}
+.ev:hover{border-color:#efc4c4;box-shadow:0 10px 25px rgba(25,35,75,.07);transform:translateY(-2px)}
+.ev .dt{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.88rem;color:var(--navy)}
+.ev .dt .go{margin-left:auto}
+.ev h3{font-size:1.12rem;font-weight:800;line-height:1.25}
+.meta{color:var(--mute);font-weight:500;font-size:.9rem}
+.tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:2px;align-items:center}
+.tag{border-radius:999px;padding:4px 11px;font-size:.78rem;font-weight:700;background:#f7e8e8;color:#9f2424}
+.t-creative,.t-paid{background:#f8e7f0;color:#9a2a66}
+.t-sport{background:#e5edfb;color:#1f4e9c}
+.t-vol,.t-free{background:#e6f3e9;color:#1B8A3C}
+.t-event{background:#fff3d4;color:#8a6500}
+.t-warn{background:#fff3d4;color:#8a6500}
+.t-muted{background:#eef0f6;color:#5a6175}
+.fav-ic{background:#fff;border:1px solid var(--line);width:32px;height:32px;border-radius:999px;display:grid;place-items:center;cursor:pointer;color:var(--mute);margin-left:auto;transition:all .15s}
+.fav-ic:hover{border-color:#efc4c4;color:var(--acc)}
+.fav-ic.on{background:#fff0f0;border-color:#f3c6c6;color:var(--acc)}
+.fav-ic.on svg{fill:var(--acc)}
+
+.note{background:#fff;border:2px dashed #e9ebf1;border-radius:18px;padding:26px 18px;text-align:center;color:var(--mute);font-weight:600;box-shadow:0 5px 18px rgba(25,35,75,.035)}
 .note .btn{margin-top:14px}
+
+.org-cta{margin-top:32px;background:#fff;border:1px solid #e9ebf1;border-radius:20px;padding:22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;box-shadow:0 5px 18px rgba(25,35,75,.035)}
+.org-cta h3{font-size:1.18rem;font-weight:800;margin-bottom:4px}
+.org-cta p{color:var(--mute);font-size:.92rem;max-width:56ch}
+
 /* filters */
-.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin:16px 0 20px}
-.panel h3{font-size:1.1rem;font-weight:800;margin-bottom:6px}
-.panel h4{font-size:.75rem;letter-spacing:.08em;color:var(--mute);font-weight:800;margin:14px 0 8px;text-transform:uppercase}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-weight:700;font-size:.88rem;cursor:pointer}
+.panel{background:#fff;border:1px solid #e9ebf1;border-radius:18px;padding:18px;margin:16px 0 20px;box-shadow:0 5px 18px rgba(25,35,75,.035)}
+.panel h3{font-size:1.08rem;font-weight:800;margin-bottom:6px}
+.panel h4{font-size:.74rem;letter-spacing:.08em;color:var(--mute);font-weight:800;margin:14px 0 8px;text-transform:uppercase}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:11px;padding:7px 12px;font-weight:700;font-size:.85rem;cursor:pointer}
 .chip:hover{border-color:#b8bff0}
-.chip.on{background:var(--sel);border-color:var(--sel)}
+.chip.on{background:var(--sel);border-color:#f3d0d0;color:var(--acc)}
 .sq{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 14px}
-.sq input{flex:1;border:0;outline:0;background:none;padding:12px 0}
+.sq input{flex:1;min-width:0;border:0;outline:0;background:none;padding:11px 0}
 .sq .i{color:var(--mute)}
+.res-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.res-hd h2{margin:0}
+
 /* calendar */
-.cal{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px}
+.cal{background:#fff;border:1px solid #e9ebf1;border-radius:18px;padding:16px;box-shadow:0 5px 18px rgba(25,35,75,.035)}
 .ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .ch b{font-size:1.1rem;font-weight:800}
 .sq2{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;cursor:pointer}
 .sq2:hover{background:var(--bg)}
-.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.cg .w{text-align:center;color:var(--mute);font-size:.8rem;font-weight:600;padding:4px 0}
-.d{aspect-ratio:1;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:default;padding:0}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cg .w{text-align:center;color:var(--mute);font-size:.78rem;font-weight:600;padding:4px 0}
+.d{aspect-ratio:1;border-radius:11px;border:1px solid var(--line);background:#fff;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:default;padding:0;font-size:.9rem}
 .d.o{border-color:transparent;color:#9aa0c0;background:none}
-.d.h{background:var(--sel);border-color:var(--sel);font-weight:800;cursor:pointer}
+.d.h{background:var(--sel);border-color:#f3d0d0;color:var(--acc);font-weight:800;cursor:pointer}
 .d.h::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--acc)}
 .d.s{outline:3px solid var(--acc);outline-offset:-1px}
 .lgd{display:flex;align-items:center;gap:8px;margin-top:14px;color:var(--mute);font-size:.85rem;font-weight:600}
 .lgd::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc)}
+
 /* detail */
 .back{display:inline-flex;align-items:center;gap:8px;font-weight:700;margin-bottom:16px;background:none;border:0;cursor:pointer;padding:4px 0}
-.dh{background:var(--navy);color:#fff;border-radius:24px;padding:20px}
-.dh h1{font-size:2.1rem;margin:14px 0 8px}
+.dh{background:var(--navy);color:#fff;border-radius:24px;padding:22px}
+.dh h1{font-size:1.95rem;margin:14px 0 8px}
 .dh p{color:#d6d9f7;font-weight:500}
 .dh .tag{background:#fff;color:var(--ink)}
+.dh-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.dh-acts .btn.ghost{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.22)}
+.dh-acts .btn.ghost:hover{background:rgba(255,255,255,.2)}
 .dc{display:grid;gap:16px;margin-top:16px}
-.box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px}
+.box{background:#fff;border:1px solid #e9ebf1;border-radius:18px;padding:20px;box-shadow:0 5px 18px rgba(25,35,75,.035)}
 .box h2{margin:0 0 14px}
 .row{display:flex;gap:12px;margin-bottom:14px}
 .row .i{margin-top:3px}
 .row b{display:block;font-weight:800}
-.row span{color:var(--ink);font-weight:500}
-.safe{background:#e4e8fb;border:1px solid var(--line);border-radius:18px;padding:20px;align-self:start}
+.row span{color:var(--ink);font-weight:500;white-space:pre-line}
+.safe{background:#f8eeee;border:1px solid #f0dddd;border-radius:18px;padding:20px;align-self:start}
 .safe h3{display:flex;align-items:center;gap:10px;font-size:1.15rem;font-weight:800;margin-bottom:10px}
 .safe p{font-weight:500;margin-bottom:16px}
 .safe .btn{width:100%}
-/* org */
+
+/* orgs */
 .org h3{font-size:1.1rem;font-weight:800}
+.org-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
+.org-links a,.org-links span{font-size:.82rem;font-weight:700;color:var(--navy);background:#f1f3fa;padding:5px 10px;border-radius:8px}
+.org-links a:hover{background:#e3e7f7}
+
+/* cabinet & admin */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:16px 0}
+.stat{background:#fff;border:1px solid #e9ebf1;border-radius:16px;padding:14px 16px;box-shadow:0 4px 12px rgba(25,35,75,.025)}
+.stat b{display:block;font-size:1.55rem;font-weight:800;color:var(--navy);line-height:1.15}
+.stat span{font-size:.8rem;color:var(--mute);font-weight:600}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 18px}
+.subtabs button{border:1px solid var(--line);background:#fff;border-radius:11px;padding:9px 14px;font-weight:700;font-size:.86rem;cursor:pointer;color:var(--mute)}
+.subtabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.item-list{display:grid;gap:10px}
+.item{background:#fff;border:1px solid #e9ebf1;border-radius:16px;padding:15px 16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px}
+.item-main{flex:1;min-width:220px}
+.item-main b{display:block;font-size:1.02rem;font-weight:800;margin-bottom:3px}
+.item-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fgrid{display:grid;grid-template-columns:1fr;gap:10px}
+.field label{display:block;font-size:.82rem;font-weight:700;margin:0 0 4px}
+.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:#fff}
+.chk{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.88rem;padding:8px 0;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.banner{border-radius:16px;padding:14px 16px;margin:14px 0;font-weight:600;font-size:.92rem}
+.banner.warn{background:#fff6dc;border:1px solid #f0dc98;color:#745400}
+.banner.ok{background:#e7f4ea;border:1px solid #bfe0c7;color:#14682d}
+.banner.err{background:#fdeceb;border:1px solid #f4c4c0;color:#9f2424}
+.code-pill{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-weight:800;font-size:.95rem;background:#f4f5fa;padding:4px 9px;border-radius:8px;letter-spacing:.08em;display:inline-block}
+
 /* modal */
-.mb{position:fixed;inset:0;background:rgba(27,34,80,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.mb{position:fixed;inset:0;background:rgba(27,34,80,.55);display:none;align-items:center;justify-content:center;padding:14px;z-index:30}
 .mb.on{display:flex}
-.md{background:#fff;border-radius:22px;padding:22px;width:100%;max-width:440px;max-height:92vh;overflow:auto}
-.md h2{margin:0 0 4px;font-size:1.35rem}
-.md label{display:block;font-size:.85rem;font-weight:700;margin:12px 0 4px}
-.md input,.md textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;font:inherit;color:var(--ink)}
+.md{background:#fff;border-radius:22px;padding:22px;width:100%;max-width:480px;max-height:90vh;overflow:auto;position:relative;box-shadow:0 24px 48px rgba(15,20,50,.22)}
+.md-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.md h2{margin:0;font-size:1.3rem}
+.md-x{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:1.2rem;line-height:1;display:grid;place-items:center;color:var(--mute)}
+.md-x:hover{background:var(--bg);color:var(--ink)}
+.md label{display:block;font-size:.84rem;font-weight:700;margin:11px 0 4px}
+.md input,.md textarea,.md select{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;font:inherit;color:var(--ink)}
 .md textarea{resize:vertical}
-.acts{display:flex;gap:8px;margin-top:16px}
+.acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
 .acts .btn{flex:1}
-.msg{margin-top:10px;font-size:.9rem;font-weight:700;color:#b3261e}.msg.ok{color:#1b7a3a}
-footer{background:#e6eaf8;padding:20px 0;margin-top:auto}
-footer b{display:block;font-weight:800}footer span{color:var(--mute);font-size:.9rem}
-@media(min-width:640px){.grid{grid-template-columns:1fr 1fr}.dirs{grid-template-columns:repeat(3,1fr)}}
+.msg{margin-top:10px;font-size:.88rem;font-weight:700;color:#b3261e;min-height:1.1em}
+.msg.ok{color:#1b7a3a}
+.auth-switch{display:flex;gap:6px;margin:12px 0 14px;background:#f5f6fa;padding:4px;border-radius:13px}
+.auth-switch button{flex:1;border:0;background:transparent;border-radius:10px;padding:8px 6px;font-size:.8rem;font-weight:800;color:var(--mute);cursor:pointer}
+.auth-switch button.active{background:#fff;color:var(--acc);box-shadow:0 2px 8px rgba(25,35,75,.07)}
+.auth-hint{font-size:.78rem;color:var(--mute);margin:8px 0 12px;line-height:1.45}
+.field-help{font-size:.75rem;color:var(--mute);margin-top:5px}
+.required{color:var(--acc)}
+
+/* footer */
+footer{background:#fff;border-top:1px solid #e9ebf1;padding:22px 0;margin-top:auto}
+.ft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+footer b{display:block;font-weight:800}
+footer span{color:var(--mute);font-size:.88rem}
+.ft-links{display:flex;flex-wrap:wrap;gap:14px;font-size:.86rem;font-weight:700;color:var(--navy)}
+.ft-links button,.ft-links a{background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit;font-weight:700}
+.ft-links button:hover,.ft-links a:hover{color:var(--acc)}
+
+@media(max-width:440px){
+ .tabs a .i{display:none}
+ .tabs a{font-size:.76rem;padding:8px 4px}
+ .brand svg{width:30px;height:30px}
+ .brand b{font-size:.9rem}
+ .brand small{font-size:.7rem}
+ .reg-btn,.cab-btn{padding:7px 9px;font-size:.76rem}
+ .lg{font-size:.76rem;padding:6px 3px}
+ .flag{width:20px;height:13px}
+}
+@media(max-width:639px){
+ .hero{border-radius:22px;padding:26px 18px}
+ .hero h1{font-size:2.05rem}
+ .hero:after{right:-180px;top:-160px}
+ .dir{min-height:118px}
+ .ev{border-radius:17px}
+ .sb{padding:5px 5px 5px 12px}
+ .sb .btn{padding:10px 14px;font-size:.88rem}
+}
+@media(min-width:640px){
+ .wrap{padding:0 18px}
+ .grid{grid-template-columns:1fr 1fr}
+ .dirs{grid-template-columns:repeat(3,1fr)}
+ .fgrid{grid-template-columns:1fr 1fr}
+ .fgrid .full{grid-column:1/-1}
+}
 @media(min-width:960px){
  .wrap{padding:0 24px}
- .hd{grid-template-columns:auto 1fr auto;padding-top:14px;padding-bottom:14px}
- .tabs{grid-column:auto;grid-row:auto;justify-self:center;order:0}
+ .hd{grid-template-columns:auto 1fr auto;padding-top:14px;padding-bottom:14px;gap:12px}
+ .tabs{grid-column:auto;grid-row:auto;justify-self:center;order:0;width:auto}
  .tabs a{padding:10px 18px;font-size:.92rem}
- .side{order:2}
+ .side{order:2;gap:10px}
  main{padding-top:32px}
- h1{font-size:2.5rem}
+ h1{font-size:2.4rem}
  .hero{padding:48px 48px 52px;border-radius:32px}
- .hero h1{font-size:3.4rem;max-width:12ch}
+ .hero h1{font-size:3.3rem;max-width:12ch}
  .hero p{font-size:1.15rem}
  .dirs{grid-template-columns:repeat(5,1fr)}
+ .dir{min-height:145px;justify-content:space-between;padding:20px}
+ .dir>.ic{margin:0 auto}
  .grid{grid-template-columns:repeat(3,1fr);gap:16px}
  .sl{display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:start}
- .sl .panel{position:sticky;top:150px;margin:0}
+ .sl .panel{position:sticky;top:110px;margin:0}
  .sl .grid{grid-template-columns:1fr 1fr}
  .cl{display:grid;grid-template-columns:460px 1fr;gap:28px;align-items:start}
  .cl .grid{grid-template-columns:1fr 1fr}
  .cl h2{margin-top:0}
  .dh{padding:40px 44px}
- .dh h1{font-size:3rem}
+ .dh h1{font-size:2.9rem}
  .dc{grid-template-columns:1.6fr 1fr;gap:20px}
 }
-@media(max-width:380px){.tabs a .i{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-
-
-.auth-switch{display:flex;gap:7px;margin:14px 0 16px;background:#f5f6fa;padding:5px;border-radius:13px}
-.auth-switch button{flex:1;border:0;background:transparent;border-radius:10px;padding:9px 7px;font-size:.82rem;font-weight:800;color:var(--mute);cursor:pointer}
-.auth-switch button.active{background:#fff;color:var(--acc);box-shadow:0 2px 8px rgba(25,35,75,.07)}
-.auth-hint{font-size:.78rem;color:var(--mute);margin:8px 0 12px;line-height:1.45}
-.md select{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;font:inherit;color:var(--ink)}
-.md .field-help{font-size:.75rem;color:var(--mute);margin-top:5px}
-.md .required{color:var(--acc)}
-
-/* ---------- client-ready visual refinement ---------- */
-:root{scroll-padding-top:100px}
-body{background:#f5f6fa;color:#20243a}
-.top{box-shadow:0 4px 18px rgba(25,35,75,.045);border-bottom-color:#eceef3}
-.brand b{letter-spacing:-.035em}
-.brand small{letter-spacing:.01em}
-.tabs{background:#f5f6fa;border:1px solid #eceef3}
-.tabs a{transition:background .18s,color .18s}
-.tabs a.on{background:#fff0f0;color:#C62828;box-shadow:0 2px 8px rgba(198,40,40,.07)}
-.lg{color:#C62828}
-.hero{background:#20294f;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(32,41,79,.13)}
-.hero:after{content:"";position:absolute;width:330px;height:330px;border:1px solid rgba(255,255,255,.09);border-radius:50%;right:4%;top:-150px;box-shadow:0 0 0 34px rgba(255,255,255,.025),0 0 0 72px rgba(255,255,255,.02);pointer-events:none}
-.hero>*{position:relative;z-index:1}
-.hero small{color:#d6d9e9;letter-spacing:.16em}
-.hero p{color:#e0e3ef}
-.sb{box-shadow:0 8px 24px rgba(0,0,0,.12)}
-.btn{background:#C62828;box-shadow:0 6px 15px rgba(198,40,40,.16);transition:transform .18s,background .18s}
-.btn:hover{background:#a91f1f;transform:translateY(-1px)}
-.btn.ghost{box-shadow:none}
-h1,h2,h3{letter-spacing:-.035em}
-.dir{border-color:#e9ebf1;box-shadow:0 4px 14px rgba(25,35,75,.025);transition:transform .18s,border-color .18s,box-shadow .18s}
-.dir:hover{border-color:#efc4c4;box-shadow:0 10px 25px rgba(25,35,75,.07);transform:translateY(-2px)}
-.dir>.ic{width:40px;height:40px;display:grid!important;place-items:center;flex:none;align-self:center}
-.dir>span:last-child{display:block}
-.dir>span:last-child>span{display:block}
-.ev{border-color:#e9ebf1;box-shadow:0 4px 14px rgba(25,35,75,.025);transition:transform .18s,border-color .18s,box-shadow .18s}
-.ev:hover{border-color:#efc4c4;box-shadow:0 10px 25px rgba(25,35,75,.07);transform:translateY(-2px)}
-.tag{background:#f7e8e8;color:#9f2424}
-.t-creative{background:#f8e7f0;color:#9a2a66}
-.t-sport{background:#e5edfb;color:#1f4e9c}
-.t-vol{background:#e6f3e9;color:#1B8A3C}
-.t-event{background:#fff3d4;color:#8a6500}
-.t-free{background:#e6f3e9;color:#1B8A3C}
-.panel,.cal,.box,.note{border-color:#e9ebf1;box-shadow:0 5px 18px rgba(25,35,75,.035)}
-.chip.on{background:#fff0f0;border-color:#f3d0d0;color:#C62828}
-.d.h{background:#fff0f0;border-color:#f3d0d0;color:#C62828}
-.d.h::after{background:#C62828}
-.d.s{outline-color:#C62828}
-.lgd::before{background:#C62828}
-.dh{background:#20294f}
-.safe{background:#f8eeee;border-color:#f0dddd}
-footer{background:#fff;border-top:1px solid #e9ebf1}
-.flag{overflow:hidden}
-@media(min-width:960px){
- .dirs{grid-template-columns:repeat(5,1fr)}
- .dir{min-height:145px;justify-content:space-between;padding:20px}
- .dir>.ic{margin:0 auto}
- .grid{gap:16px}
-}
-@media(max-width:639px){
- .hero{border-radius:22px;padding:28px 22px}
- .hero h1{font-size:2.35rem}
- .hero:after{right:-180px;top:-160px}
- .dir{min-height:118px}
- .ev{border-radius:17px}
-}
-
 </style>
 </head>
 <body>
@@ -243,6 +293,7 @@ footer{background:#fff;border-top:1px solid #e9ebf1}
 <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
 <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
 </defs></svg>
 
 <header class="top"><div class="wrap hd">
@@ -251,6 +302,7 @@ footer{background:#fff;border-top:1px solid #e9ebf1}
     <span><b>Юный Приднестровец</b><small>Возможности рядом</small></span>
   </a>
   <div class="side">
+    <button class="cab-btn" id="cabBtn" type="button" hidden>Кабинет</button>
     <button class="lg" id="loginBtn" type="button">Войти</button>
     <button class="reg-btn" id="registerBtn" type="button">Регистрация</button>
     <svg class="flag" viewBox="0 0 30 20" role="img" aria-label="Флаг ПМР"><rect width="30" height="20" fill="#C62828"/><rect y="6" width="30" height="8" fill="#1B8A3C"/></svg>
@@ -266,21 +318,30 @@ footer{background:#fff;border-top:1px solid #e9ebf1}
 <main><div class="wrap" id="app"></div></main>
 <noscript><div class="wrap"><p>Для работы сайта нужен JavaScript.</p></div></noscript>
 
-<footer><div class="wrap"><b>Юный Приднестровец</b><span>Возможности рядом</span></div></footer>
+<footer><div class="wrap ft">
+  <div><b>Юный Приднестровец</b><span>Кружки, секции, олимпиады и события ПМР</span></div>
+  <div class="ft-links">
+    <a href="#/search">Все события</a>
+    <a href="#/orgs">Организации</a>
+    <button type="button" id="ftOrgBtn">Для организаторов</button>
+    <a href="./Admin.html">Администратору</a>
+  </div>
+</div></footer>
 
 <div class="mb" id="applyM" role="dialog" aria-modal="true" aria-labelledby="applyT"><div class="md">
-  <h2 id="applyT">Связаться через платформу</h2><div class="meta" id="applyE"></div>
-  <label for="aName">Имя</label><input id="aName" autocomplete="name">
-  <label for="aPhone">Телефон</label><input id="aPhone" type="tel" autocomplete="tel">
+  <div class="md-hd"><h2 id="applyT">Связаться через платформу</h2><button class="md-x" data-x type="button" aria-label="Закрыть">×</button></div>
+  <div class="meta" id="applyE"></div>
+  <label for="aName">Имя <span class="required">*</span></label><input id="aName" autocomplete="name">
+  <label for="aPhone">Телефон или Telegram <span class="required">*</span></label><input id="aPhone" type="tel" autocomplete="tel" placeholder="+373 ... или @username">
   <label for="aAge">Возраст ребёнка</label><input id="aAge" type="number" min="5" max="25" inputmode="numeric">
   <label for="aCity">Город</label><input id="aCity" autocomplete="address-level2">
-  <label for="aMsg">Сообщение</label><textarea id="aMsg" rows="3"></textarea>
+  <label for="aMsg">Сообщение</label><textarea id="aMsg" rows="3" placeholder="Удобное время для связи или вопросы организатору"></textarea>
   <div class="msg" id="aInfo" role="status"></div>
-  <div class="acts"><button class="btn" id="aSend" type="button">Отправить</button><button class="btn ghost" data-x type="button">Закрыть</button></div>
+  <div class="acts"><button class="btn" id="aSend" type="button">Отправить заявку</button><button class="btn ghost" data-x type="button">Закрыть</button></div>
 </div></div>
 
 <div class="mb" id="loginM" role="dialog" aria-modal="true" aria-labelledby="loginT"><div class="md">
-  <h2 id="loginT">Личный кабинет</h2>
+  <div class="md-hd"><h2 id="loginT">Личный кабинет</h2><button class="md-x" data-x type="button" aria-label="Закрыть">×</button></div>
   <div class="auth-switch">
     <button type="button" class="active" data-auth-tab="login">Вход</button>
     <button type="button" data-auth-tab="user">Регистрация</button>
@@ -293,12 +354,11 @@ footer{background:#fff;border-top:1px solid #e9ebf1}
     <div class="acts"><button class="btn" id="lSend" type="button">Войти</button><button class="btn ghost" data-x type="button">Закрыть</button></div>
   </section>
   <section id="userRegPane" hidden>
-    <p class="auth-hint">Создай аккаунт, чтобы сохранять избранное и следить за своими заявками.</p>
+    <p class="auth-hint">Создайте аккаунт, чтобы сохранять избранные кружки и следить за статусами своих заявок.</p>
     <label for="uName">Имя <span class="required">*</span></label><input id="uName" autocomplete="name" maxlength="80">
     <label for="uEmail">Электронная почта <span class="required">*</span></label><input id="uEmail" type="email" autocomplete="email">
-    <label for="uPass">Пароль <span class="required">*</span></label><input id="uPass" type="password" autocomplete="new-password" minlength="8">
-    <label for="uCity">Город</label><input id="uCity" autocomplete="address-level2">
-    <p class="auth-hint">Уведомления будут отображаться на сайте.</p>
+    <label for="uPass">Пароль <span class="required">*</span></label><input id="uPass" type="password" autocomplete="new-password" minlength="8" placeholder="Минимум 8 символов">
+    <label for="uCity">Город</label><input id="uCity" autocomplete="address-level2" placeholder="Например: Тирасполь">
     <div class="msg" id="uInfo" role="status"></div>
     <div class="acts"><button class="btn" id="uRegister" type="button">Создать аккаунт</button><button class="btn ghost" data-x type="button">Закрыть</button></div>
   </section>
@@ -306,309 +366,19 @@ footer{background:#fff;border-top:1px solid #e9ebf1}
     <p class="auth-hint">Регистрация организации требует персонального 8-значного кода, выданного администратором сайта.</p>
     <label for="oName">Название организации <span class="required">*</span></label><input id="oName" maxlength="120">
     <label for="oType">Тип организации <span class="required">*</span></label><select id="oType"><option value="">Выберите тип</option><option>Школа</option><option>Кружок</option><option>Секция</option><option>Волонтёрский отряд</option><option>IT-клуб</option><option>Спортшкола</option><option>Дом культуры</option><option>Библиотека</option><option>Другое</option></select>
-    <label for="oCity">Город <span class="required">*</span></label><input id="oCity">
+    <label for="oCity">Город <span class="required">*</span></label><input id="oCity" placeholder="Например: Тирасполь">
     <label for="oDesc">Что ваша организация предлагает детям?</label><textarea id="oDesc" rows="3" maxlength="1500"></textarea>
-    <label for="oContact">Контактный телефон или Telegram</label><input id="oContact">
+    <label for="oContact">Контактный телефон</label><input id="oContact" placeholder="+373 ...">
+    <label for="oTg">Telegram (необязательно)</label><input id="oTg" placeholder="@username или ссылка">
     <label for="oEmail">Электронная почта для входа <span class="required">*</span></label><input id="oEmail" type="email" autocomplete="email">
-    <label for="oPass">Пароль <span class="required">*</span></label><input id="oPass" type="password" autocomplete="new-password" minlength="8">
-    <label for="oCode">Код организации (8 знаков) <span class="required">*</span></label><input id="oCode" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" placeholder="00000000">
-    <p class="field-help">🔑 Этот код берётся у администратора сайта — напишите администратору, чтобы получить код для вашей организации.</p>
+    <label for="oPass">Пароль <span class="required">*</span></label><input id="oPass" type="password" autocomplete="new-password" minlength="8" placeholder="Минимум 8 символов">
+    <label for="oCode">Код организации (8 знаков) <span class="required">*</span></label><input id="oCode" maxlength="8" pattern="[A-HJ-NP-Za-hj-np-z2-9]{8}" placeholder="Например: A7K9M2PQ" style="text-transform:uppercase;letter-spacing:.12em;font-weight:700">
+    <p class="field-help">🔑 Код запрашивается у администратора платформы.</p>
     <div class="msg" id="oInfo" role="status"></div>
     <div class="acts"><button class="btn" id="oRegister" type="button">Зарегистрировать организацию</button><button class="btn ghost" data-x type="button">Закрыть</button></div>
   </section>
 </div></div>
 
-<script>
-const API_URL = "https://youngpmr.vasyagarga12.workers.dev";
-const DIRS = ["Учёба","Творчество","Спорт","Волонтёрство","События"];
-const DIR_META = {
-  "Учёба":{sub:"олимпиады, курсы",ic:"book",bg:"#e0e4ff",fg:"#3a40c4",t:""},
-  "Творчество":{sub:"музыка, танцы, театр",ic:"spark",bg:"#f8e3f0",fg:"#9a2a66",t:"t-creative"},
-  "Спорт":{sub:"секции, соревнования",ic:"ball",bg:"#dbe8ff",fg:"#1f4e9c",t:"t-sport"},
-  "Волонтёрство":{sub:"добрые дела",ic:"heart",bg:"#ebe2ff",fg:"#5a37b4",t:"t-vol"},
-  "События":{sub:"фестивали, форумы",ic:"cal",bg:"#d6f0f4",fg:"#12707f",t:"t-event"}
-};
-const ALIAS = {study:"Учёба",education:"Учёба",creative:"Творчество",creativity:"Творчество",sport:"Спорт",sports:"Спорт",volunteering:"Волонтёрство",volunteer:"Волонтёрство",events:"События",event:"События"};
-const CITIES = ["Тирасполь","Бендеры","Рыбница","Дубоссары","Слободзея"];
-const AGES = [10,12,14,16];
-const MS = ["янв","фев","мар","апр","мая","июн","июл","авг","сен","окт","ноя","дек"];
-const MONTHS = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
-const now = new Date();
-const S = {q:"",dir:"",city:"",age:"",cost:"",ym:new Date(now.getFullYear(),now.getMonth(),1),day:"",events:[],orgs:[],state:"loading",cur:null};
-
-const $ = s => document.querySelector(s);
-const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const ic = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const isTrue = v => v === true || /^(true|1|да|yes|free|бесплатно)$/i.test(String(v ?? "").trim());
-const dirName = d => { const k = String(d ?? "").trim().toLowerCase(); return DIRS.find(x => x.toLowerCase() === k) || ALIAS[k] || String(d ?? "").trim(); };
-const pad = n => String(n).padStart(2, "0");
-
-function parseDate(s) {
-  s = String(s ?? "").trim(); let m;
-  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return {y:+m[1], m:+m[2], d:+m[3]};
-  if ((m = s.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/))) return {y:+m[3], m:+m[2], d:+m[1]};
-  return null;
-}
-function timeOf(s) { const m = String(s ?? "").match(/(\d{1,2}):(\d{2})/); return m ? `${+m[1]}:${m[2]}` : ""; }
-function norm(e, i) {
-  if (/^(rejected|pending|draft|archived|hidden|deleted)$/i.test(String(e.status ?? "").trim())) return null;
-  const p = parseDate(e.date);
-  return {...e, _id:String(e.id ?? i), _dir:dirName(e.dir), _free:isTrue(e.free), _p:p,
-    _iso:p ? `${p.y}-${pad(p.m)}-${pad(p.d)}` : "", _ts:p ? Date.UTC(p.y,p.m-1,p.d) : 9e15, _t:timeOf(e.time)};
-}
-const sortEv = a => a.sort((x, y) => x._ts - y._ts || x._t.localeCompare(y._t));
-const dateLine = e => (e._p ? `${e._p.d} ${MS[e._p.m-1]}` : "Дата уточняется") + (e._t ? `, ${e._t}` : "");
-function ageText(e) {
-  const a = +e.age_min || 0, b = +e.age_max || 0;
-  return a && b ? `${a}–${b} лет` : a ? `от ${a} лет` : b ? `до ${b} лет` : "";
-}
-
-async function api(path, opts) {
-  const r = await fetch(API_URL + path, opts);
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || "Ошибка сервера");
-  return j;
-}
-async function load() {
-  S.state = "loading"; route();
-  try { S.events = sortEv((await api("/api/events")).events.map(norm).filter(Boolean)); S.state = "ok"; }
-  catch (e) { S.state = "error"; }
-  try { S.orgs = (await api("/api/orgs")).orgs || []; } catch (e) { S.orgs = []; }
-  route();
-}
-
-/* ---------- pieces ---------- */
-function tagsOf(e) {
-  return `<div class="tags"><span class="tag ${(DIR_META[e._dir]||{}).t||""}">${esc(e._dir)}</span><span class="tag ${e._free ? "t-free" : "t-paid"}">${e._free ? "Бесплатно" : "Платно"}</span></div>`;
-}
-function card(e) {
-  const meta = [e.city, ageText(e)].filter(Boolean).map(esc).join(" · ");
-  return `<a class="ev" href="#/event/${encodeURIComponent(e._id)}"><div class="dt">${ic("cal")}${esc(dateLine(e))}${ic("r")}</div>
-    <h3>${esc(e.title)}</h3><div class="meta">${meta}</div>${tagsOf(e)}</a>`;
-}
-function stateNote(empty) {
-  if (S.state === "loading") return `<div class="note">Загружаем…</div>`;
-  if (S.state === "error") return `<div class="note">Не удалось загрузить данные. Проверьте интернет и попробуйте ещё раз.<br><button class="btn" data-retry>Обновить</button></div>`;
-  return `<div class="note">${empty}</div>`;
-}
-function grid(arr, empty) { return arr.length ? `<div class="grid">${arr.map(card).join("")}</div>` : stateNote(empty); }
-function chips(key, items, allLabel) {
-  const all = [["", allLabel], ...items];
-  return `<div class="chips">${all.map(([v, l]) => `<button class="chip${String(S[key]) === String(v) ? " on" : ""}" data-f="${key}" data-v="${esc(v)}">${esc(l)}</button>`).join("")}</div>`;
-}
-function filtered() {
-  const q = S.q.trim().toLowerCase();
-  return S.events.filter(e => {
-    if (S.dir && e._dir !== S.dir) return false;
-    if (S.city && e.city !== S.city) return false;
-    if (S.cost === "free" && !e._free) return false;
-    if (S.cost === "paid" && e._free) return false;
-    if (S.age) { const n = +S.age, a = +e.age_min || 0, b = +e.age_max || 99; if (n < a || n > b) return false; }
-    return !q || [e.title, e.description, e.org, e.place, e.city].join(" ").toLowerCase().includes(q);
-  });
-}
-
-/* ---------- views ---------- */
-function vHome() {
-  const t0 = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const up = S.events.filter(e => e._ts >= t0), near = (up.length ? up : S.events.slice(-3)).slice(0, 3);
-  return `<section class="hero"><small>ПЛАТФОРМА ДЛЯ ШКОЛЬНИКОВ</small><h1>Юный Приднестровец</h1>
-    <p>Возможности рядом: кружки, секции, конкурсы и волонтёрство.</p>
-    <div class="sb">${ic("search")}<input id="hq" placeholder="Найти занятие…" aria-label="Найти занятие"><button class="btn" id="hgo">Найти ${ic("r")}</button></div></section>
-    <h2>Направления</h2><div class="dirs">${DIRS.map(d => { const m = DIR_META[d];
-      return `<button class="dir" data-dir="${d}"><span class="ic" style="background:${m.bg};color:${m.fg}">${ic(m.ic)}</span><span><b>${d}</b><span>${m.sub}</span></span></button>`; }).join("")}</div>
-    <h2>Ближайшие события</h2>${grid(near, "Скоро здесь появятся события.")}`;
-}
-function vSearch() {
-  return `<h1>Поиск</h1><div class="sl"><aside><div class="sq">${ic("search")}<input id="sq" placeholder="Название занятия" value="${esc(S.q)}" aria-label="Название занятия"></div>
-    <div class="panel"><h3>Фильтры</h3><h4>Направление</h4>${chips("dir", DIRS.map(d => [d, d]), "Все")}
-    <h4>Город</h4>${chips("city", CITIES.map(c => [c, c]), "Все города")}
-    <h4>Возраст</h4>${chips("age", AGES.map(a => [a, a + " лет"]), "Любой возраст")}
-    <h4>Стоимость</h4>${chips("cost", [["free","Бесплатные"],["paid","Платные"]], "Все")}</div></aside>
-    <section id="res"></section></div>`;
-}
-function fillRes() {
-  const r = $("#res"); if (!r) return; const a = filtered();
-  r.innerHTML = `<h2 style="margin-top:0">${S.state === "ok" ? "Найдено: " + a.length : "События"}</h2>${grid(a, "Ничего не найдено. Попробуйте изменить фильтры.")}`;
-}
-function vCal() {
-  const y = S.ym.getFullYear(), m = S.ym.getMonth(), lead = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
-  const has = new Set(S.events.map(e => e._iso));
-  let c = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].map(d => `<div class="w">${d}</div>`).join("");
-  const prevDays = new Date(y, m, 0).getDate();
-  for (let i = lead; i > 0; i--) c += `<div class="d o">${prevDays - i + 1}</div>`;
-  for (let d = 1; d <= days; d++) {
-    const iso = `${y}-${pad(m+1)}-${pad(d)}`, h = has.has(iso);
-    c += h ? `<button class="d h${S.day === iso ? " s" : ""}" data-day="${iso}" aria-label="${d} ${MONTHS[m]}: есть событие">${d}</button>` : `<div class="d">${d}</div>`;
-  }
-  const tail = (7 - (lead + days) % 7) % 7; for (let i = 1; i <= tail; i++) c += `<div class="d o">${i}</div>`;
-  const list = S.events.filter(e => S.day ? e._iso === S.day : e._p && e._p.y === y && e._p.m === m + 1);
-  const title = S.day ? `События ${+S.day.slice(8)} ${MS[+S.day.slice(5,7)-1]}` : "События месяца";
-  return `<h1>Календарь</h1><div class="cl"><div class="cal"><div class="ch"><button class="sq2" data-m="-1" aria-label="Предыдущий месяц">${ic("cl")}</button><b>${MONTHS[m]} ${y}</b><button class="sq2" data-m="1" aria-label="Следующий месяц">${ic("cr")}</button></div>
-    <div class="cg">${c}</div><div class="lgd">В этот день есть событие</div></div>
-    <section><h2>${title}</h2>${grid(list, "В этом месяце событий пока нет.")}</section></div>`;
-}
-function vOrgs() {
-  const body = S.orgs.length ? `<div class="grid">${S.orgs.map(o => `<div class="ev org"><h3>${esc(o.name)}</h3>
-    <div class="meta">${esc(o.city)}${isTrue(o.verified) ? " · проверено модератором" : ""}</div>${o.description ? `<p>${esc(o.description)}</p>` : ""}</div>`).join("")}</div>`
-    : stateNote("Организации пока не добавлены.");
-  return `<h1>Организации</h1>${body}`;
-}
-function vEvent(id) {
-  const e = S.events.find(x => x._id === id);
-  if (!e) return S.state !== "ok" ? stateNote("") : `<button class="back" data-back>${ic("l")}Назад</button><div class="note">Такого события нет. Возможно, оно уже закрыто.<br><a class="btn" href="#/search">Все события</a></div>`;
-  S.cur = e; document.title = e.title + " — Юный Приднестровец";
-  const where = [e.city, e.place].filter(Boolean).map(esc).join(", ") || "Уточняется";
-  const row = (i, t, v) => `<div class="row">${ic(i)}<div><b>${t}</b><span>${v}</span></div></div>`;
-  return `<button class="back" data-back>${ic("l")}Назад</button>
-    <section class="dh">${tagsOf(e)}<h1>${esc(e.title)}</h1>${e.org ? `<p>${esc(e.org)}</p>` : ""}</section>
-    <div class="dc"><div class="box"><h2>О занятии</h2>${row("cal","Когда",esc(dateLine(e)))}${row("pin","Где",where)}
-      ${ageText(e) ? row("user","Возраст",esc(ageText(e))) : ""}${row("info","Условия",e.description ? esc(e.description) : "Подробности уточняйте через платформу.")}</div>
-    <div class="safe"><h3>${ic("lock")}Безопасная связь</h3><p>Личные телефоны детей не показываются. Если нужно согласие родителей, это указано в условиях. Информация проверена модератором.</p>
-    <button class="btn" data-apply>Связаться через платформу</button></div></div>`;
-}
-
-/* ---------- admin view ---------- */
-function vAdmin() {
-  if (sessionStorage.getItem("yp_role") !== "admin" || !sessionStorage.getItem("yp_token")) {
-    return `<section class="panel"><h1>Доступ закрыт</h1><p>Войдите под учётной записью администратора.</p><button class="btn" id="adminLogin">Войти</button></section>`;
-  }
-  return `<section class="panel">
-    <div class="tags"><span class="tag t-free">Администратор</span></div>
-    <h1>Панель администратора</h1>
-    <p>Вы вошли как администратор сайта «Юный Приднестровец».</p>
-    <div class="note"><b>Подключение управления данными</b><br>Сервер пока возвращает пустые списки для пользователей, заявок и кодов. Поэтому здесь ещё нельзя просматривать или изменять реальные записи Google Sheets.</div>
-    <div class="acts"><button class="btn" id="adminRefresh" type="button">Проверить доступ</button><button class="btn ghost" id="adminExit" type="button">Выйти из админки</button></div>
-    <div class="msg" id="adminInfo" role="status"></div>
-  </section>`;
-}
-
-/* ---------- router ---------- */
-function route() {
-  const h = location.hash.replace(/^#\/?/, "") || "home", [r, id] = h.split("/");
-  const key = ["home","search","cal","orgs"].includes(r) ? r : r === "event" ? "search" : r === "admin" ? "admin" : "home";
-  document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.r === key));
-  document.title = {home:"Юный Приднестровец — возможности рядом",search:"Поиск — Юный Приднестровец",cal:"Календарь — Юный Приднестровец",orgs:"Организации — Юный Приднестровец",admin:"Админ-панель — Юный Приднестровец"}[key];
-  const app = $("#app");
-  app.innerHTML = r === "event" ? vEvent(decodeURIComponent(id || "")) : {home:vHome,search:vSearch,cal:vCal,orgs:vOrgs,admin:vAdmin}[key]();
-  if (key === "search" && r !== "event") fillRes();
-}
-window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
-document.addEventListener("click", async e => {
-  if (e.target.id === "adminLogin") {
-    $("#lInfo").textContent = ""; authTab("login"); $("#loginM").classList.add("on"); $("#lLogin").focus();
-  }
-  if (e.target.id === "adminExit") {
-    sessionStorage.removeItem("yp_token"); sessionStorage.removeItem("yp_role"); authUI(); location.hash = "#/home";
-  }
-  if (e.target.id === "adminRefresh") {
-    const info = $("#adminInfo");
-    try {
-      const token = sessionStorage.getItem("yp_token");
-      const response = await fetch(API_URL + "/api/admin", {headers:{Authorization:"Bearer " + token}});
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "Сервер отклонил доступ");
-      info.className = "msg ok"; info.textContent = "Доступ администратора подтверждён. Пока сервер отдаёт пустые списки.";
-    } catch (err) { info.className = "msg"; info.textContent = err.message || "Не удалось проверить доступ."; }
-  }
-});
-
-/* ---------- events ---------- */
-const closeAll = () => document.querySelectorAll(".mb").forEach(b => b.classList.remove("on"));
-function goSearch() { S.q = ($("#hq") || {}).value || S.q; location.hash = "#/search"; }
-document.addEventListener("click", ev => {
-  const t = ev.target.closest("button"); if (ev.target.classList && ev.target.classList.contains("mb")) return closeAll();
-  if (!t) return;
-  if (t.hasAttribute("data-x")) return closeAll();
-  if (t.hasAttribute("data-retry")) return load();
-  if (t.hasAttribute("data-back")) return history.length > 1 ? history.back() : (location.hash = "#/search");
-  if (t.id === "hgo") return goSearch();
-  if (t.dataset.dir) { S.dir = t.dataset.dir; S.q = ""; S.city = S.age = S.cost = ""; location.hash = "#/search"; return; }
-  if (t.dataset.f) { S[t.dataset.f] = t.dataset.v; return route(); }
-  if (t.dataset.m) { S.ym = new Date(S.ym.getFullYear(), S.ym.getMonth() + Number(t.dataset.m), 1); S.day = ""; return route(); }
-  if (t.dataset.day) { S.day = S.day === t.dataset.day ? "" : t.dataset.day; return route(); }
-  if (t.hasAttribute("data-apply")) { $("#applyE").textContent = S.cur ? S.cur.title : ""; $("#aInfo").textContent = ""; $("#applyM").classList.add("on"); $("#aName").focus(); }
-});
-document.addEventListener("input", e => { if (e.target.id === "sq") { S.q = e.target.value; fillRes(); } });
-document.addEventListener("keydown", e => {
-  if (e.key === "Escape") closeAll();
-  if (e.key === "Enter" && e.target.id === "hq") goSearch();
-});
-
-$("#aSend").onclick = async () => {
-  const i = $("#aInfo"); i.className = "msg";
-  if (!$("#aName").value.trim() || !$("#aPhone").value.trim()) { i.textContent = "Укажите имя и телефон."; return; }
-  try {
-    await api("/api/applications", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({
-      eventId:S.cur._id, eventTitle:S.cur.title, name:$("#aName").value.trim(), phone:$("#aPhone").value.trim(),
-      age:$("#aAge").value, city:$("#aCity").value.trim(), message:$("#aMsg").value.trim()})});
-    i.className = "msg ok"; i.textContent = "Заявка отправлена. Организатор свяжется с вами.";
-  } catch (e) { i.textContent = "Не удалось отправить заявку. Попробуйте позже."; }
-};
-function authUI() {
-  const token = sessionStorage.getItem("yp_token");
-  const role = sessionStorage.getItem("yp_role");
-  $("#loginBtn").textContent = token ? "Выйти" : "Войти";
-  const adminLink = document.querySelector('[data-admin-link]');
-  if (adminLink) adminLink.hidden = role !== "admin";
-}
-$("#registerBtn").onclick = () => { $("#lInfo").textContent = ""; authTab("user"); $("#loginM").classList.add("on"); $("#uName").focus(); };
-$("#loginBtn").onclick = () => {
-  if (sessionStorage.getItem("yp_token")) { sessionStorage.removeItem("yp_token"); sessionStorage.removeItem("yp_role"); if(location.hash === "#/admin") location.hash = "#/home"; return authUI(); }
-  $("#lInfo").textContent = ""; authTab("login"); $("#loginM").classList.add("on"); $("#lLogin").focus();
-};
-$("#lSend").onclick = async () => {
-  const i = $("#lInfo"); i.className = "msg";
-  try {
-    const j = await api("/api/login", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({login:$("#lLogin").value.trim(), password:$("#lPass").value})});
-    if (!j.token) throw new Error("Сервер не выдал токен входа.");
-    sessionStorage.setItem("yp_token", j.token);
-    sessionStorage.setItem("yp_role", j.role || "youth");
-    $("#lPass").value = "";
-    closeAll();
-    authUI();
-    if (j.role === "admin") location.hash = "#/admin";
-    else if (location.hash === "#/admin") location.hash = "#/home";
-  } catch (e) { i.textContent = e.message || "Неверный логин или пароль."; }
-};
-
-/* ---------- registration UI ---------- */
-function authTab(which){
-  const panes={login:"#loginPane",user:"#userRegPane",org:"#orgRegPane"};
-  Object.entries(panes).forEach(([k,sel])=>{const el=$(sel);if(el)el.hidden=k!==which;});
-  document.querySelectorAll("[data-auth-tab]").forEach(b=>b.classList.toggle("active",b.dataset.authTab===which));
-  const title=$("#loginT"); if(title)title.textContent=which==="login"?"Вход":which==="user"?"Регистрация пользователя":"Регистрация организации";
-}
-document.addEventListener("click",e=>{
-  const b=e.target.closest("[data-auth-tab]");
-  if(b)authTab(b.dataset.authTab);
-});
-function showAuthMessage(id,message,ok=false){const el=$(id);el.className=ok?"msg ok":"msg";el.textContent=message;}
-$("#uRegister").onclick=async()=>{
-  const name=$("#uName").value.trim(),email=$("#uEmail").value.trim(),password=$("#uPass").value,city=$("#uCity").value.trim();
-  if(!name||!email||!password){showAuthMessage("#uInfo","Заполните имя, электронную почту и пароль.");return;}
-  if(password.length<8){showAuthMessage("#uInfo","Пароль должен содержать не менее 8 символов.");return;}
-  const payload={name,email,password,city,type:"user",authMethod:"email",notifySite:true};
-  try{
-    const j=await api("/api/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-    if(j.token){sessionStorage.setItem("yp_token",j.token);sessionStorage.setItem("yp_role",j.role||"youth");}
-    showAuthMessage("#uInfo",j.message||"Регистрация прошла успешно.",true);
-    if(j.token){authUI();setTimeout(closeAll,700);}
-  }catch(err){showAuthMessage("#uInfo",err.message||"Не удалось зарегистрироваться. Проверьте подключение сервера.");}
-};
-$("#oRegister").onclick=async()=>{
-  const payload={name:$("#oName").value.trim(),type:$("#oType").value,city:$("#oCity").value.trim(),description:$("#oDesc").value.trim(),phone:$("#oContact").value.trim(),email:$("#oEmail").value.trim(),password:$("#oPass").value,code:$("#oCode").value.trim()};
-  if(!payload.name||!payload.type||!payload.city||!payload.email||!payload.password||!/^\d{8}$/.test(payload.code)){showAuthMessage("#oInfo","Заполните обязательные поля и укажите 8-значный код.");return;}
-  if(payload.password.length<8){showAuthMessage("#oInfo","Пароль должен содержать не менее 8 символов.");return;}
-  try{
-    const j=await api("/api/orgs/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-    if(j.token){sessionStorage.setItem("yp_token",j.token);sessionStorage.setItem("yp_role",j.role||"youth");}
-    showAuthMessage("#oInfo",j.message||"Заявка организации отправлена.",true);
-    if(j.token){authUI();setTimeout(closeAll,700);}
-  }catch(err){showAuthMessage("#oInfo",err.message||"Не удалось зарегистрировать организацию. Проверьте код и подключение сервера.");}
-};
-
-authUI(); load();
-</script>
+<script src="app.js" defer></script>
 </body>
 </html>

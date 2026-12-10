@@ -1,0 +1,14 @@
+name = "youngpmr"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "youngpmr"
+database_id = "69d5786d-c4f9-42e8-87da-b4f9ba7aa21c"
+migrations_dir = "migrations"
+
+[vars]
+ALLOWED_ORIGINS = "https://young-pridnestrovian.duckdns.org,http://young-pridnestrovian.duckdns.org,https://gargalyktechlab.github.io,http://localhost:8080,http://127.0.0.1:8080"
+ENVIRONMENT = "production"

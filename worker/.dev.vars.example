@@ -1,0 +1,5 @@
+# Скопируйте в .dev.vars для локальной разработки.
+# Для production задайте через: wrangler secret put JWT_SECRET
+JWT_SECRET=change-me-to-a-random-string-of-at-least-32-characters
+SETUP_TOKEN=change-me-to-another-random-string
+IP_SALT=change-me-too
