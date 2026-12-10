@@ -40,6 +40,8 @@ const ACCESS_KEY = "yp_token";
 const REFRESH_KEY = "yp_refresh";
 const ROLE_KEY = "yp_role";
 const NAME_KEY = "yp_name";
+const PUBLIC_CACHE_KEY = "yp_public_cache";
+const PUBLIC_CACHE_VERSION = 2;
 
 const state = {
   q: "", dir: "", city: "", age: "", cost: "", orgCity: "", orgQ: "",
@@ -262,27 +264,42 @@ function statusMessage(status) {
 }
 
 let refreshPromise = null;
+async function requestRefresh(rt) {
+  const res = await fetch(API_URL + "/api/auth/refresh", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({ refreshToken: rt }),
+    cache: "no-store",
+    credentials: "omit"
+  });
+  return { res, data: parseJsonSafe(await res.text()) };
+}
+
+/* Возвращает "ok" — токен обновлён, "invalid" — сессия правда закончилась,
+   "error" — сеть/сервер, сессию трогать нельзя. */
 async function refreshSession() {
-  const rt = getRefreshToken();
-  if (!rt) return false;
   if (refreshPromise) return refreshPromise;
   refreshPromise = (async () => {
+    const rt = getRefreshToken();
+    if (!rt) return "invalid";
     try {
-      const res = await fetch(API_URL + "/api/auth/refresh", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify({ refreshToken: rt }),
-        cache: "no-store"
-      });
-      const data = parseJsonSafe(await res.text());
-      if (!res.ok || !data.token) {
-        if (res.status === 401 || res.status === 403) { clearSession(); authUI(); }
-        return false;
+      let { res, data } = await requestRefresh(rt);
+      if (res.ok && data.token) { storeSession(data); return "ok"; }
+
+      if (res.status === 401 || res.status === 403) {
+        /* Другая вкладка могла успеть обновить токен, пока шёл запрос. */
+        const latest = getRefreshToken();
+        if (latest && latest !== rt) {
+          ({ res, data } = await requestRefresh(latest));
+          if (res.ok && data.token) { storeSession(data); return "ok"; }
+        }
+        clearSession();
+        authUI();
+        return "invalid";
       }
-      storeSession(data);
-      return true;
+      return "error";
     } catch {
-      return false;
+      return "error";
     } finally {
       refreshPromise = null;
     }
@@ -317,8 +334,11 @@ async function api(path, opts = {}) {
   }
 
   if (res.status === 401 && auth && retry && getRefreshToken()) {
-    const ok = await refreshSession();
-    if (ok) return api(path, { ...opts, retry: false });
+    const result = await refreshSession();
+    if (result === "ok") return api(path, { ...opts, retry: false });
+    if (result === "error") {
+      throw new Error("Не удалось обновить сессию. Проверьте интернет — вход сохранён.");
+    }
   }
 
   const data = parseJsonSafe(await res.text());
@@ -334,6 +354,19 @@ async function api(path, opts = {}) {
 
 /* ---------- data loading ---------- */
 let publicPromise = null;
+function restorePublicCache() {
+  try {
+    const raw = sessionStorage.getItem(PUBLIC_CACHE_KEY);
+    if (!raw) return false;
+    const cache = JSON.parse(raw);
+    if (!cache || cache.v !== PUBLIC_CACHE_VERSION || !Array.isArray(cache.events) || Date.now() - cache.at > 10 * 60 * 1000) return false;
+    state.events = cache.events.map(normEvent).filter(e => e.id);
+    state.orgs = Array.isArray(cache.orgs) ? cache.orgs.map(normOrg).filter(o => o.id) : [];
+    state.loadState = "ok";
+    state.loadError = "";
+    return true;
+  } catch { return false; }
+}
 async function loadPublic(opts = {}) {
   const { showLoading = true } = opts;
   if (publicPromise) return publicPromise;
@@ -356,6 +389,11 @@ async function loadPublic(opts = {}) {
       ? (Array.isArray(org.value.orgs) ? org.value.orgs.map(normOrg).filter(o => o.id) : [])
       : [];
     state.loadedAt = Date.now();
+    try {
+      sessionStorage.setItem(PUBLIC_CACHE_KEY, JSON.stringify({
+        v: PUBLIC_CACHE_VERSION, at: Date.now(), events: state.events, orgs: state.orgs
+      }));
+    } catch { /* кэш не критичен */ }
   })();
   try { await publicPromise; }
   finally { publicPromise = null; }
@@ -383,8 +421,13 @@ async function loadMe(rerender = true) {
       if (state.me?.role === "org" && !["orgEvents", "orgApps", "profile"].includes(state.cabTab)) state.cabTab = "orgEvents";
       if (state.me?.role === "youth" && !["apps", "favs", "profile"].includes(state.cabTab)) state.cabTab = "apps";
     } catch (e) {
-      if (e.status === 401) { clearSession(); state.me = null; }
-      state.meError = e.message || "Не удалось загрузить профиль.";
+      if (e.status === 401 || e.status === 403) {
+        clearSession();
+        resetUserState();
+        state.me = null;
+      } else {
+        state.meError = e.message || "Не удалось загрузить профиль.";
+      }
     } finally {
       authUI();
     }
@@ -547,7 +590,7 @@ function orgCard(o) {
   ].filter(Boolean).join("");
   return `<div class="ev org">
     <div class="tags"><span class="tag">${esc(o.type || "Организация")}</span>${o._verified ? `<span class="tag t-free">Проверено</span>` : ""}</div>
-    <h3>${esc(o.name)}</h3>
+    <h2>${esc(o.name)}</h2>
     <div class="meta">${esc(o.city)}</div>
     ${o.description ? `<p style="font-size:.92rem">${esc(o.description)}</p>` : ""}
     ${links ? `<div class="org-links">${links}</div>` : ""}
@@ -573,25 +616,34 @@ function syncOrgChips() {
 function vHome() {
   const t0 = todayUtc();
   const near = state.events.filter(e => e._ts >= t0).slice(0, 6);
+  const eventsCount = state.loadState === "ok" ? state.events.length : null;
+  const orgsCount = state.loadState === "ok" ? state.orgs.length : null;
   return `<section class="hero"><small>ПЛАТФОРМА ДЛЯ ШКОЛЬНИКОВ</small><h1>Юный Приднестровец</h1>
     <p>Возможности рядом: кружки, секции, конкурсы, олимпиады и волонтёрство.</p>
-    <div class="sb">${ic("search")}<input id="hq" placeholder="Найти занятие или кружок…" value="${esc(state.q)}" aria-label="Найти занятие"><button class="btn" id="hgo" type="button">Найти ${ic("r")}</button></div></section>
+    <div class="sb">${ic("search")}<input id="hq" placeholder="Найти занятие или кружок…" value="${esc(state.q)}" aria-label="Найти занятие"><button class="btn" id="hgo" type="button">Найти ${ic("r")}</button></div>
+    ${eventsCount !== null ? `<div class="hero-meta"><span>${ic("cal")}${eventsCount} событий</span><span>${ic("org")}${orgsCount} организаций</span><span>${ic("pin")}Вся Приднестровская Молдавская Республика</span></div>` : ""}</section>
     <h2>Направления</h2><div class="dirs">${DIRS.map(d => {
       const m = DIR_META[d];
       return `<button class="dir" data-dir="${d}" type="button"><span class="ic" style="background:${m.bg};color:${m.fg}">${ic(m.ic)}</span><span><b>${d}</b><span>${m.sub}</span></span></button>`;
     }).join("")}</div>
     <div class="res-hd" style="margin-top:28px"><h2>Ближайшие события</h2><a href="#/search" class="btn sm ghost">Все события ${ic("r")}</a></div>
     ${grid(near, "Скоро здесь появятся события.")}
+    <h2>Как это работает</h2>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><b>Найдите занятие</b><p>Выберите направление, город и возраст ребёнка или введите запрос в поиск.</p></div>
+      <div class="step"><div class="n">2</div><b>Отправьте заявку</b><p>Нажмите «Записаться» на карточке события и оставьте контакты для связи.</p></div>
+      <div class="step"><div class="n">3</div><b>Ждите ответа</b><p>Организатор свяжется с вами, а статус заявки будет виден в личном кабинете.</p></div>
+    </div>
     <section class="org-cta"><div><h3>Представляете кружок, секцию или школу?</h3><p>Зарегистрируйте организацию по коду от администратора, публикуйте события и получайте заявки от школьников.</p></div>
-      <button class="btn" id="ctaOrgBtn" type="button">Добавить организацию</button></section>`;
+      <button class="btn" id="ctaOrgBtn" type="button">Зарегистрировать организацию</button></section>`;
 }
 
 function vSearch() {
   return `<h1>Поиск занятий и событий</h1><div class="sl"><aside><div class="sq">${ic("search")}<input id="sq" placeholder="Название, кружок, место" value="${esc(state.q)}" aria-label="Название занятия">
-    </div><div class="panel"><h3>Фильтры</h3><h4>Направление</h4>${chips("dir", DIRS.map(d => [d, d]), "Все")}
-    <h4>Город</h4>${chips("city", cityList().map(c => [c, c]), "Все города")}
-    <h4>Возраст</h4>${chips("age", AGES.map(a => [a, a + " лет"]), "Любой возраст")}
-    <h4>Стоимость</h4>${chips("cost", [["free", "Бесплатные"], ["paid", "Платные"]], "Все")}</div></aside>
+    </div><div class="panel"><h2>Фильтры</h2><h3 class="sub">Направление</h3>${chips("dir", DIRS.map(d => [d, d]), "Все")}
+    <h3 class="sub">Город</h3>${chips("city", cityList().map(c => [c, c]), "Все города")}
+    <h3 class="sub">Возраст</h3>${chips("age", AGES.map(a => [a, a + " лет"]), "Любой возраст")}
+    <h3 class="sub">Стоимость</h3>${chips("cost", [["free", "Бесплатные"], ["paid", "Платные"]], "Все")}</div></aside>
     <section id="res"></section></div>`;
 }
 
@@ -645,8 +697,9 @@ function vEvent(e) {
     </section>
     <div class="dc"><div class="box"><h2>О занятии</h2>${row("cal", "Когда", esc(dateLine(e)))}${row("pin", "Где", where)}
       ${ageText(e) ? row("user", "Возраст", esc(ageText(e))) : ""}${row("info", "Условия", e.description ? esc(e.description) : "Подробности уточняйте через платформу.")}</div>
-    <div class="safe"><h3>${ic("lock")}Безопасная связь</h3><p>Личные телефоны детей не показываются. Если нужно согласие родителей, это указано в условиях. ${e._verified ? "Информация проверена модератором." : "Перед записью уточните детали у организатора."}</p>
-    <button class="btn" data-apply type="button">Связаться через платформу</button></div></div>`;
+    <div class="safe"><h3>${ic("lock")}Безопасная запись</h3><p>Личные данные видны только организатору. ${e._verified ? "Информация проверена модератором." : "Перед записью уточните детали у организатора."}</p>
+    <button class="btn" data-apply type="button">Записаться на событие</button>
+    <p class="field-help" style="text-align:center;margin-top:10px">Это заявка, а не оплата. Организатор свяжется с вами.</p></div></div>`;
 }
 
 function vEventMissing() {
@@ -691,8 +744,8 @@ function vCabinet() {
 
   const isOrg = state.me.role === "org";
   const tabs = isOrg
-    ? [["orgEvents", `Мои события (${state.orgEvents.length})`], ["orgApps", `Заявки (${state.orgApps.length})`], ["profile", "Профиль организации"]]
-    : [["apps", `Мои заявки (${state.myApps.length})`], ["favs", `Избранное (${state.favs.size})`], ["profile", "Профиль"]];
+    ? [["orgEvents", `Мои события (${state.orgEvents.length})`], ["orgApps", `Заявки (${state.orgApps.length})`], ["profile", "Профиль и пароль"]]
+    : [["apps", `Мои заявки (${state.myApps.length})`], ["favs", `Избранное (${state.favs.size})`], ["profile", "Профиль и пароль"]];
 
   let body = "";
   if (isOrg && state.myOrg) {
@@ -720,7 +773,7 @@ function vCabinet() {
     const approved = state.myOrg && state.myOrg.status === "approved";
     const editing = state.orgEvents.find(e => e.id === state.cabEditId) || {};
     if (approved) {
-      body += `<div class="panel"><h3>${state.cabEditId ? "Редактировать событие" : "Добавить новое событие"}</h3>
+      body += `<div class="panel"><h2>${state.cabEditId ? "Редактировать событие" : "Добавить новое событие"}</h2>
         ${eventForm("orgEv", editing)}
         <div class="msg" id="orgEvMsg" role="status"></div>
         <div class="acts" style="max-width:420px"><button class="btn" id="orgEvSave" type="button">${state.cabEditId ? "Сохранить изменения" : "Опубликовать событие"}</button>
@@ -750,7 +803,7 @@ function vCabinet() {
     }).join("")}</div>` : `<div class="note">Заявок от участников пока нет.</div>`;
   } else if (state.cabTab === "profile") {
     const o = state.myOrg || {};
-    body += `<div class="panel"><h3>Данные профиля</h3><div class="fgrid">
+    body += `<div class="panel"><h2>Данные профиля</h2><div class="fgrid">
       <div class="field"><label for="profName">${isOrg ? "Название организации" : "Имя"}</label><input id="profName" value="${esc(state.me.name || "")}" maxlength="120"></div>
       <div class="field"><label for="profCity">Город</label><input id="profCity" value="${esc(state.me.city || "")}" maxlength="80"></div>
       ${isOrg ? `
@@ -760,7 +813,17 @@ function vCabinet() {
         <div class="field full"><label for="profDesc">Описание</label><textarea id="profDesc" rows="3" maxlength="2000">${esc(o.description || "")}</textarea></div>
       ` : ""}
     </div><div class="msg" id="profMsg" role="status"></div>
-    <div class="acts" style="max-width:260px"><button class="btn" id="profSave" type="button">Сохранить профиль</button></div></div>`;
+    <div class="acts" style="max-width:260px"><button class="btn" id="profSave" type="button">Сохранить профиль</button></div></div>
+    <div class="panel"><h2>Безопасность</h2>
+      <p class="field-help" style="margin:0 0 12px">Смените пароль, если он мог стать известен другим. После смены вход на других устройствах завершится, а на этом — сохранится.</p>
+      <div class="fgrid">
+        <div class="field full"><label for="curPass">Текущий пароль</label><input id="curPass" type="password" autocomplete="current-password"></div>
+        <div class="field"><label for="newPass">Новый пароль</label><input id="newPass" type="password" autocomplete="new-password" minlength="8" placeholder="Минимум 8 символов"></div>
+        <div class="field"><label for="newPass2">Повторите новый пароль</label><input id="newPass2" type="password" autocomplete="new-password" minlength="8"></div>
+      </div>
+      <div class="msg" id="passMsg" role="status"></div>
+      <div class="acts" style="max-width:260px"><button class="btn" id="passSave" type="button">Сменить пароль</button></div>
+    </div>`;
   }
 
   return `<h1>${esc(state.me.name || "Личный кабинет")}</h1>
@@ -789,13 +852,14 @@ function vAdmin() {
     ["orgs", `Организации (${(d.orgs || []).length})`],
     ["codes", `Коды (${(d.codes || []).length})`],
     ["apps", `Заявки (${(d.applications || []).length})`],
-    ["users", `Пользователи (${(d.users || []).length})`]
+    ["users", `Пользователи (${(d.users || []).length})`],
+    ["security", "Безопасность"]
   ];
 
   let body = "";
   if (state.adminTab === "events") {
     const editing = (d.events || []).find(e => e.id === state.adminEditId) || {};
-    body = `<div class="panel"><h3>${state.adminEditId ? "Редактировать событие" : "Добавить событие"}</h3>
+    body = `<div class="panel"><h2>${state.adminEditId ? "Редактировать событие" : "Добавить событие"}</h2>
       ${eventForm("admEv", editing)}
       <div class="msg" id="admEvMsg" role="status"></div>
       <div class="acts" style="max-width:440px"><button class="btn" id="admEvSave" type="button">${state.adminEditId ? "Сохранить изменения" : "Создать событие"}</button>
@@ -822,7 +886,7 @@ function vAdmin() {
       </div></div>`;
     }).join("") || `<div class="note">Организаций пока нет.</div>`}</div>`;
   } else if (state.adminTab === "codes") {
-    body = `<div class="panel"><h3>Выпустить коды для организаций</h3>
+    body = `<div class="panel"><h2>Выпустить коды для организаций</h2>
       <div class="fgrid">
         <div class="field"><label for="codeCount">Количество кодов (1–50)</label><input id="codeCount" type="number" min="1" max="50" value="1"></div>
         <div class="field"><label for="codeDays">Срок действия (дней, 0 = бессрочно)</label><input id="codeDays" type="number" min="0" max="3650" value="30"></div>
@@ -853,14 +917,26 @@ function vAdmin() {
             <option value="done"${a.status === "done" ? " selected" : ""}>Выполнена</option>
             <option value="rejected"${a.status === "rejected" ? " selected" : ""}>Отклонена</option>
           </select>
+          <button class="btn sm danger" data-adm-app-del="${esc(a.id)}" type="button">Удалить</button>
         </div></div>`;
     }).join("") || `<div class="note">Заявок пока нет.</div>`}</div>`;
   } else if (state.adminTab === "users") {
     body = `<div class="item-list">${(d.users || []).map(u => `<div class="item">
       <div class="item-main"><b>${esc(u.name)} <span class="tag ${u.status === "active" ? "t-free" : "t-paid"}">${u.status === "active" ? "Активен" : "Заблокирован"}</span></b>
         <div class="meta">${esc(u.email)} · ${esc(u.role === "org" ? "Организация" : u.role === "admin" ? "Администратор" : "Участник")}${u.city ? " · " + esc(u.city) : ""}</div></div>
-      <div class="item-acts">${u.role === "admin" ? "" : `<button class="btn sm ${u.status === "active" ? "danger" : "ok"}" data-adm-user="${esc(u.id)}" data-st="${u.status === "active" ? "blocked" : "active"}" type="button">${u.status === "active" ? "Заблокировать" : "Разблокировать"}</button>`}</div>
+      <div class="item-acts">${u.role === "admin" ? "" : `<button class="btn sm ${u.status === "active" ? "danger" : "ok"}" data-adm-user="${esc(u.id)}" data-st="${u.status === "active" ? "blocked" : "active"}" type="button">${u.status === "active" ? "Заблокировать" : "Разблокировать"}</button><button class="btn sm danger" data-adm-user-del="${esc(u.id)}" type="button">Удалить</button>`}</div>
     </div>`).join("") || `<div class="note">Пользователей пока нет.</div>`}</div>`;
+  } else if (state.adminTab === "security") {
+    body = `<div class="panel"><h2>Пароль администратора</h2>
+      <p class="field-help" style="margin:0 0 12px">Смените пароль, выданный при первом запуске. После смены вход на других устройствах завершится, этот браузер останется в системе.</p>
+      <div class="fgrid">
+        <div class="field full"><label for="admPassCur">Текущий пароль</label><input id="admPassCur" type="password" autocomplete="current-password"></div>
+        <div class="field"><label for="admPassNew">Новый пароль</label><input id="admPassNew" type="password" autocomplete="new-password" minlength="8" placeholder="Минимум 8 символов"></div>
+        <div class="field"><label for="admPassNew2">Повторите новый пароль</label><input id="admPassNew2" type="password" autocomplete="new-password" minlength="8"></div>
+      </div>
+      <div class="msg" id="admPassMsg" role="status"></div>
+      <div class="acts" style="max-width:280px"><button class="btn" id="admPassSave" type="button">Сменить пароль</button></div>
+    </div>`;
   }
 
   return `<div class="res-hd"><div><div class="tags" style="margin-bottom:6px"><span class="tag t-free">Администратор</span></div><h1 style="margin:0">Панель управления</h1></div>
@@ -967,6 +1043,8 @@ function openModal(el) {
   el.classList.add("on");
   el.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
+  const box = el.querySelector(".md");
+  if (box) box.scrollTop = 0;
 }
 function closeModals() {
   const had = anyModalOpen();
@@ -976,7 +1054,7 @@ function closeModals() {
   });
   document.body.style.overflow = "";
   if (had && lastFocused && typeof lastFocused.focus === "function") {
-    try { lastFocused.focus(); } catch { /* ignore */ }
+    try { lastFocused.focus({ preventScroll: true }); } catch { /* ignore */ }
   }
 }
 function trapFocus(e) {
@@ -1008,7 +1086,7 @@ function openAuth(which = "login") {
   authTab(which);
   openModal($("#loginM"));
   const focusMap = { login: "#lLogin", user: "#uName", org: "#oName" };
-  setTimeout(() => { const el = $(focusMap[which]); if (el) el.focus(); }, 40);
+  setTimeout(() => { const el = $(focusMap[which]); if (el) el.focus({ preventScroll: true }); }, 40);
 }
 function openApply() {
   const event = state.events.find(e => e.id === state.currentEventId);
@@ -1029,7 +1107,7 @@ function openApply() {
     if (send) send.disabled = true;
   }
   openModal($("#applyM"));
-  setTimeout(() => $("#aName")?.focus(), 40);
+  setTimeout(() => $("#aName")?.focus({ preventScroll: true }), 40);
 }
 
 async function doLogin() {
@@ -1448,6 +1526,50 @@ document.addEventListener("click", async ev => {
     });
     return;
   }
+  if (t.dataset.admUserDel) {
+    if (!confirm("Удалить пользователя и все его данные? Действие необратимо.")) return;
+    await withBusy(t, async () => {
+      try {
+        await api("/api/admin/users/" + encodeURIComponent(t.dataset.admUserDel), { method: "DELETE", auth: true });
+        await loadAdmin();
+        announce("Пользователь удалён.");
+      } catch (e) { announce(e.message || "Не удалось удалить пользователя."); }
+    });
+    return;
+  }
+  if (t.dataset.admAppDel) {
+    if (!confirm("Удалить эту заявку? Действие необратимо.")) return;
+    await withBusy(t, async () => {
+      try {
+        await api("/api/admin/applications/" + encodeURIComponent(t.dataset.admAppDel), { method: "DELETE", auth: true });
+        await loadAdmin();
+        announce("Заявка удалена.");
+      } catch (e) { announce(e.message || "Не удалось удалить заявку."); }
+    });
+    return;
+  }
+  if (t.id === "passSave" || t.id === "admPassSave") {
+    const admin = t.id === "admPassSave";
+    const cur = ($(admin ? "#admPassCur" : "#curPass")?.value || "");
+    const n1 = ($(admin ? "#admPassNew" : "#newPass")?.value || "");
+    const n2 = ($(admin ? "#admPassNew2" : "#newPass2")?.value || "");
+    const msgSel = admin ? "#admPassMsg" : "#passMsg";
+    if (!cur) { showMsg(msgSel, "Введите текущий пароль."); return; }
+    if (n1.length < 8) { showMsg(msgSel, "Новый пароль — не менее 8 символов."); return; }
+    if (n1 !== n2) { showMsg(msgSel, "Пароли не совпадают."); return; }
+    await withBusy(t, async () => {
+      try {
+        const j = await api("/api/me/password", {
+          method: "POST", body: { currentPassword: cur, newPassword: n1 }, auth: true
+        });
+        if (j.token) storeSession(j);
+        if (j.user) state.me = j.user;
+        showMsg(msgSel, "Пароль изменён.", true);
+        announce("Пароль изменён.");
+      } catch (e) { showMsg(msgSel, e.message || "Не удалось изменить пароль."); }
+    });
+    return;
+  }
   if (t.dataset.copy) {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(t.dataset.copy)
@@ -1570,8 +1692,10 @@ $("#cabBtn")?.addEventListener("click", () => {
 });
 $("#registerBtn")?.addEventListener("click", () => openAuth("user"));
 $("#loginBtn")?.addEventListener("click", () => {
-  if (hasSession()) doLogout();
-  else openAuth("login");
+  if (hasSession()) {
+    if (!confirm("Выйти из аккаунта? Вход можно будет выполнить снова.")) return;
+    doLogout();
+  } else openAuth("login");
 });
 $("#aSend")?.addEventListener("click", sendApplication);
 $("#lSend")?.addEventListener("click", doLogin);
@@ -1579,8 +1703,37 @@ $("#uRegister")?.addEventListener("click", doUserRegister);
 $("#oRegister")?.addEventListener("click", doOrgRegister);
 
 $$(".mb").forEach(m => m.setAttribute("aria-hidden", "true"));
-window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { closeModals(); route(); window.scrollTo(0, 0); });
 window.addEventListener("online", () => { if (state.loadState === "error") loadPublic(); });
+
+/* Синхронизация входа между вкладками. */
+window.addEventListener("storage", e => {
+  try {
+    if (e.key === REFRESH_KEY) {
+      if (!e.newValue) {
+        clearSession();
+        resetUserState();
+        authUI();
+        if (["#/admin", "#/cabinet"].includes(location.hash.split("?")[0])) location.hash = "#/home";
+        else render();
+      } else if (!getAccessToken()) {
+        refreshSession().then(r => {
+          if (r === "ok") { authUI(); loadMe(false).then(() => render()).catch(() => {}); }
+        });
+      }
+    }
+    if (e.key === ROLE_KEY && e.newValue && !getAccessToken()) authUI();
+  } catch { /* storage может быть недоступен */ }
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  if (hasSession() && !getAccessToken()) {
+    refreshSession().then(r => {
+      if (r === "ok") { authUI(); loadMe(false).then(() => render()).catch(() => {}); }
+    });
+  }
+});
 
 /* ---------- boot ---------- */
 async function boot() {
@@ -1588,12 +1741,20 @@ async function boot() {
   state.ready = true;
   migrateLegacySession();
   authUI();
+  const cached = restorePublicCache();
   route();
+  /* Публичные данные грузим сразу, не дожидаясь проверки входа:
+     так страница не «висит» на холодном старте сервера. */
+  const publicLoad = loadPublic({ showLoading: !cached });
   if (hasSession()) {
-    if (!getAccessToken() && getRefreshToken()) await refreshSession();
-    if (getAccessToken()) await loadMe(false);
+    (async () => {
+      if (!getAccessToken() && getRefreshToken()) await refreshSession();
+      if (getAccessToken()) await loadMe(false);
+      authUI();
+      render();
+    })().catch(() => {});
   }
-  await loadPublic();
+  await publicLoad;
   if (getRole() === "admin" && location.hash.startsWith("#/admin") && state.adminState === "idle") loadAdmin();
   route();
 }

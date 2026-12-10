@@ -96,6 +96,10 @@ export default {
         only(method, ["GET", "PUT"]);
         return method === "GET" ? await account.me(base) : await account.updateMe(base);
       }
+      if (path === "/api/me/password") {
+        only(method, ["POST"]);
+        return await account.changePassword(base);
+      }
       if (path === "/api/favorites/toggle") {
         only(method, ["POST"]);
         return await account.toggleFavorite(base);
@@ -160,10 +164,20 @@ export default {
         only(method, ["PATCH"]);
         return await admin.setApplicationStatus(base, safeDecode(m[1]));
       }
+      m = path.match(/^\/api\/admin\/applications\/([^/]+)$/);
+      if (m) {
+        only(method, ["DELETE"]);
+        return await admin.deleteApplication(base, safeDecode(m[1]));
+      }
       m = path.match(/^\/api\/admin\/users\/([^/]+)\/status$/);
       if (m) {
         only(method, ["PATCH"]);
         return await admin.setUserStatus(base, safeDecode(m[1]));
+      }
+      m = path.match(/^\/api\/admin\/users\/([^/]+)$/);
+      if (m) {
+        only(method, ["DELETE"]);
+        return await admin.deleteUser(base, safeDecode(m[1]));
       }
 
       throw new HttpError(404, "Маршрут не найден.", "not_found");

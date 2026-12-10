@@ -8,6 +8,9 @@ import {
 const PBKDF2_ITERATIONS = 100000;
 const ACCESS_TTL_SECONDS = 30 * 60;
 const REFRESH_TTL_DAYS = 30;
+/* Сколько секунд старый refresh-токен ещё принимается после ротации.
+   Гасит гонку между вкладками и повтор запроса после обрыва связи. */
+const REFRESH_GRACE_SECONDS = 180;
 
 async function deriveBits(password, salt, iterations) {
   const key = await crypto.subtle.importKey(
@@ -193,14 +196,25 @@ export async function rotateRefresh(ctx, rawToken) {
     WHERE rt.token_hash = ?
   `).bind(hash).first();
 
-  if (!row || row.revoked_at || Date.parse(row.expires_at) <= Date.now()) {
+  if (!row || Date.parse(row.expires_at) <= Date.now()) {
     throw new HttpError(401, "Сессия истекла. Войдите снова.", "token_expired");
   }
   if (row.status !== "active") {
     throw new HttpError(403, "Аккаунт заблокирован.", "blocked");
   }
-  await ctx.env.DB.prepare("UPDATE refresh_tokens SET revoked_at = ? WHERE id = ?")
-    .bind(nowIso(), row.rt_id).run();
+
+  const now = Date.now();
+  if (row.revoked_at) {
+    /* Токен уже был обменян (вторая вкладка или повтор после сбоя сети).
+       Принимаем его короткое время после ротации, иначе не выходим из аккаунта. */
+    const rotatedAt = Date.parse(row.revoked_at);
+    if (!(now - rotatedAt <= REFRESH_GRACE_SECONDS * 1000)) {
+      throw new HttpError(401, "Сессия истекла. Войдите снова.", "token_expired");
+    }
+  } else {
+    await ctx.env.DB.prepare("UPDATE refresh_tokens SET revoked_at = ? WHERE id = ?")
+      .bind(nowIso(), row.rt_id).run();
+  }
   return tokenPair(ctx, row);
 }
 
@@ -208,14 +222,14 @@ export async function revokeRefresh(ctx, rawToken) {
   const raw = cleanText(rawToken);
   if (!raw) return;
   const hash = await sha256Hex(raw);
-  await ctx.env.DB.prepare("UPDATE refresh_tokens SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL")
-    .bind(nowIso(), hash).run();
+  await ctx.env.DB.prepare("UPDATE refresh_tokens SET revoked_at = ?, expires_at = ? WHERE token_hash = ? AND revoked_at IS NULL")
+    .bind(nowIso(), nowIso(), hash).run();
 }
 
 export async function revokeAllSessions(ctx, userId) {
   await ctx.env.DB.batch([
-    ctx.env.DB.prepare("UPDATE refresh_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL")
-      .bind(nowIso(), userId),
+    ctx.env.DB.prepare("UPDATE refresh_tokens SET revoked_at = ?, expires_at = ? WHERE user_id = ? AND revoked_at IS NULL")
+      .bind(nowIso(), nowIso(), userId),
     ctx.env.DB.prepare("UPDATE users SET token_version = token_version + 1, updated_at = ? WHERE id = ?")
       .bind(nowIso(), userId)
   ]);

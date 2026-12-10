@@ -5,8 +5,8 @@ import {
   nowIso, hashIp, rateLimit, audit
 } from "../util.js";
 import {
-  hashPassword, verifyPassword, dummyPasswordCheck, getUserByLogin,
-  tokenPair, rotateRefresh, revokeRefresh, authenticate, requireUser, publicUser
+  hashPassword, verifyPassword, dummyPasswordCheck, getUserByLogin, getUserById,
+  tokenPair, rotateRefresh, revokeRefresh, revokeAllSessions, authenticate, requireUser, publicUser
 } from "../auth.js";
 import { EVENT_COLUMNS, eventOut } from "../events.js";
 
@@ -225,6 +225,33 @@ export async function updateMe(ctx) {
     await audit(ctx, user.id, "profile_update", user.id);
   }
   return json(ctx, { ok: true });
+}
+
+export async function changePassword(ctx) {
+  const user = await requireUser(ctx);
+  await rateLimit(ctx, "password_change", 10, 3600, user.id);
+  const body = await readJson(ctx.request);
+  const current = String(body.currentPassword || "");
+  const next = String(body.newPassword || "");
+  if (!current) throw new HttpError(400, "Укажите текущий пароль.", "validation");
+  if (next.length < 8) throw new HttpError(400, "Новый пароль — не менее 8 символов.", "validation");
+  if (next.length > 200) throw new HttpError(400, "Новый пароль слишком длинный.", "validation");
+  if (next === current) throw new HttpError(400, "Новый пароль должен отличаться от текущего.", "validation");
+
+  const fresh = await getUserById(ctx.env, user.id);
+  if (!fresh || !(await verifyPassword(current, fresh.password_hash))) {
+    throw new HttpError(400, "Текущий пароль указан неверно.", "invalid_password");
+  }
+
+  await ctx.env.DB.prepare("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?")
+    .bind(await hashPassword(next), nowIso(), user.id).run();
+  /* Отзываем все сессии, включая текущую, и сразу выдаём новую пару —
+     остальные устройства выйдут, это устройство останется в аккаунте. */
+  await revokeAllSessions(ctx, user.id);
+  const updated = await getUserById(ctx.env, user.id);
+  const pair = await tokenPair(ctx, updated);
+  await audit(ctx, user.id, "password_change", user.id);
+  return json(ctx, pair);
 }
 
 export async function toggleFavorite(ctx) {

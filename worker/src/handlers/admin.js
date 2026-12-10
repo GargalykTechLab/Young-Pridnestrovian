@@ -257,6 +257,37 @@ export async function setUserStatus(ctx, userId) {
   return json(ctx, { ok: true });
 }
 
+export async function deleteApplication(ctx, applicationId) {
+  const actor = await requireAdmin(ctx);
+  const result = await ctx.env.DB.prepare("DELETE FROM applications WHERE id = ?").bind(applicationId).run();
+  if (!result.meta?.changes) throw new HttpError(404, "Заявка не найдена.", "not_found");
+  await audit(ctx, actor.id, "admin_application_delete", applicationId);
+  return json(ctx, { ok: true });
+}
+
+export async function deleteUser(ctx, userId) {
+  const actor = await requireAdmin(ctx);
+  if (userId === actor.id) throw new HttpError(400, "Нельзя удалить собственный аккаунт.", "validation");
+
+  const target = await ctx.env.DB.prepare("SELECT id, role, email FROM users WHERE id = ?").bind(userId).first();
+  if (!target) throw new HttpError(404, "Пользователь не найден.", "not_found");
+  if (target.role === "admin") throw new HttpError(403, "Администратора удалить нельзя.", "forbidden");
+
+  const org = await ctx.env.DB.prepare("SELECT id FROM organizations WHERE user_id = ?").bind(userId).first();
+  const stmts = [];
+  if (org) {
+    stmts.push(ctx.env.DB.prepare("DELETE FROM applications WHERE org_id = ?").bind(org.id));
+    stmts.push(ctx.env.DB.prepare("DELETE FROM events WHERE org_id = ?").bind(org.id));
+  }
+  stmts.push(ctx.env.DB.prepare("DELETE FROM applications WHERE user_id = ?").bind(userId));
+  stmts.push(ctx.env.DB.prepare("DELETE FROM favorites WHERE user_id = ?").bind(userId));
+  stmts.push(ctx.env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId));
+  await ctx.env.DB.batch(stmts);
+
+  await audit(ctx, actor.id, "admin_user_delete", userId, { email: target.email, role: target.role });
+  return json(ctx, { ok: true });
+}
+
 export async function setup(ctx) {
   await rateLimit(ctx, "setup", 3, 3600);
   const admins = await ctx.env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin'").first();
