@@ -365,6 +365,9 @@ export async function createApplication(ctx) {
   const eventId = str(body.eventId, "событие", { max: 80, required: true });
   const name = str(body.name, "имя", { min: 2, max: 80, required: true });
   const phone = str(body.phone, "телефон", { min: 5, max: 30, required: true });
+  if (!/^\+373/.test(phone) || phone.replace(/\D/g, "").length < 8) {
+    throw new HttpError(400, "Телефон должен начинаться с +373 и содержать не менее 8 цифр.", "validation");
+  }
   const city = str(body.city, "город", { max: 80 });
   const message = str(body.message, "сообщение", { max: 1000 });
   let age = null;

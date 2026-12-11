@@ -152,6 +152,67 @@ function cityList() {
   state.orgs.forEach(o => o.city && set.add(String(o.city)));
   return [...set];
 }
+function cityOptions(current) {
+  const cur = String(current || "").trim();
+  const list = BASE_CITIES.slice();
+  if (cur && !list.includes(cur)) list.unshift(cur);
+  return `<option value="">Выберите город</option>` +
+    list.map(c => `<option value="${esc(c)}"${c === cur ? " selected" : ""}>${esc(c)}</option>`).join("");
+}
+function setCitySelect(el, value) {
+  if (!el) return;
+  el.innerHTML = cityOptions(value);
+  el.value = String(value || "");
+}
+
+/* Телефон всегда начинается с +373. */
+const PHONE_PREFIX = "+373 ";
+function phoneDigits(v) { return String(v || "").replace(/\D/g, ""); }
+function isPhone(v) { return phoneDigits(v).length >= 8; }
+function phoneTail(v) {
+  let d = phoneDigits(v);
+  if (d.startsWith("373")) d = d.slice(3);
+  if (d.startsWith("0") && d.length > 8) d = d.slice(1);
+  return d;
+}
+function normalizePhone(v) {
+  const d = phoneTail(v);
+  return d ? PHONE_PREFIX + d : "";
+}
+function bindPhone(input) {
+  if (!input || input.dataset.phoneBound) return;
+  input.dataset.phoneBound = "1";
+  if (input.value && !input.value.startsWith("@")) input.value = normalizePhone(input.value);
+  input.addEventListener("focus", () => {
+    if (!input.value) input.value = PHONE_PREFIX;
+    const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame : fn => setTimeout(fn, 0);
+    raf(() => {
+      try { input.setSelectionRange(input.value.length, input.value.length); } catch { /* не критично */ }
+    });
+  });
+  input.addEventListener("input", () => {
+    if (input.value.startsWith("@")) return;
+    if (!input.value.startsWith(PHONE_PREFIX)) {
+      input.value = PHONE_PREFIX + phoneTail(input.value);
+    }
+  });
+  input.addEventListener("blur", () => {
+    if (input.value.trim() === PHONE_PREFIX.trim()) { input.value = ""; return; }
+    if (input.value.startsWith(PHONE_PREFIX)) {
+      const tail = input.value.slice(PHONE_PREFIX.length).replace(/[^\d\s()-]/g, "").replace(/\s{2,}/g, " ").trim();
+      input.value = tail ? PHONE_PREFIX + tail : "";
+    }
+  });
+}
+function bindPhones(root = document) {
+  root.querySelectorAll('input[type="tel"]').forEach(bindPhone);
+}
+function fillCitySelects() {
+  ["#aCity", "#uCity", "#oCity"].forEach(sel => {
+    const el = $(sel);
+    if (el && el.tagName === "SELECT" && !el.options.length) setCitySelect(el, "");
+  });
+}
 
 /* ---------- controls ---------- */
 function announce(message) {
@@ -713,7 +774,7 @@ function eventForm(prefix, ev = {}) {
   return `<div class="fgrid">
     <div class="field full"><label for="${prefix}Title">Название события или кружка *</label><input id="${prefix}Title" value="${esc(ev.title || "")}" placeholder="Например: Робототехника для начинающих" maxlength="160"></div>
     <div class="field"><label for="${prefix}Dir">Направление</label><select id="${prefix}Dir">${DIRS.map(d => `<option${dirName(ev.dir) === d ? " selected" : ""}>${d}</option>`).join("")}</select></div>
-    <div class="field"><label for="${prefix}City">Город</label><input id="${prefix}City" value="${esc(ev.city || (state.myOrg?.city || ""))}" placeholder="Тирасполь" maxlength="80"></div>
+    <div class="field"><label for="${prefix}City">Город</label><select id="${prefix}City">${cityOptions(ev.city || (state.myOrg?.city || ""))}</select></div>
     <div class="field"><label for="${prefix}Date">Дата (ГГГГ-ММ-ДД)</label><input id="${prefix}Date" type="date" value="${esc(ev.date || "")}"></div>
     <div class="field"><label for="${prefix}Time">Время</label><input id="${prefix}Time" type="time" value="${esc(ev.time || "")}"></div>
     <div class="field"><label for="${prefix}AgeMin">Возраст от</label><input id="${prefix}AgeMin" type="number" min="4" max="25" value="${esc(ev.age_min || "")}"></div>
@@ -805,9 +866,9 @@ function vCabinet() {
     const o = state.myOrg || {};
     body += `<div class="panel"><h2>Данные профиля</h2><div class="fgrid">
       <div class="field"><label for="profName">${isOrg ? "Название организации" : "Имя"}</label><input id="profName" value="${esc(state.me.name || "")}" maxlength="120"></div>
-      <div class="field"><label for="profCity">Город</label><input id="profCity" value="${esc(state.me.city || "")}" maxlength="80"></div>
+      <div class="field"><label for="profCity">Город</label><select id="profCity">${cityOptions(state.me.city)}</select></div>
       ${isOrg ? `
-        <div class="field"><label for="profPhone">Телефон</label><input id="profPhone" value="${esc(o.phone || "")}" maxlength="30"></div>
+        <div class="field"><label for="profPhone">Телефон</label><input id="profPhone" type="tel" inputmode="tel" value="${esc(o.phone || "")}" maxlength="20" placeholder="+373 60 000 000"></div>
         <div class="field"><label for="profTg">Telegram</label><input id="profTg" value="${esc(o.telegram || "")}" maxlength="100"></div>
         <div class="field full"><label for="profSite">Сайт</label><input id="profSite" value="${esc(o.site || "")}" placeholder="https://..." maxlength="300"></div>
         <div class="field full"><label for="profDesc">Описание</label><textarea id="profDesc" rows="3" maxlength="2000">${esc(o.description || "")}</textarea></div>
@@ -1009,6 +1070,7 @@ function route() {
 
   if (r === "search") fillRes();
   if (r === "orgs") fillOrgsList();
+  bindPhones(app);
 
   if (r === "admin" && getRole() === "admin" && hasSession() && state.adminState === "idle") {
     loadAdmin();
@@ -1097,10 +1159,8 @@ function openApply() {
   info.textContent = "";
   const send = $("#aSend");
   if (send) send.disabled = false;
-  if (state.me) {
-    if (!$("#aName").value) $("#aName").value = state.me.name || "";
-    if (!$("#aCity").value) $("#aCity").value = state.me.city || "";
-  }
+  if (state.me && !$("#aName").value) $("#aName").value = state.me.name || "";
+  setCitySelect($("#aCity"), state.me?.city || "");
   if (state.myApps.some(a => asId(a.eventId) === event.id)) {
     info.textContent = "Вы уже отправляли заявку на это событие. Организатор увидит её в кабинете.";
     info.className = "msg ok";
@@ -1163,7 +1223,7 @@ async function doOrgRegister() {
     type: $("#oType").value,
     city: $("#oCity").value.trim(),
     description: $("#oDesc").value.trim(),
-    phone: $("#oContact").value.trim(),
+    phone: normalizePhone($("#oContact").value.trim()),
     telegram: $("#oTg").value.trim(),
     email: $("#oEmail").value.trim().toLowerCase(),
     password: $("#oPass").value,
@@ -1174,6 +1234,7 @@ async function doOrgRegister() {
     return;
   }
   if (payload.name.length < 2) { showMsg("#oInfo", "Название организации слишком короткое."); return; }
+  if (payload.phone && !isPhone(payload.phone)) { showMsg("#oInfo", "Телефон должен начинаться с +373 и содержать не менее 8 цифр."); return; }
   if (!isEmail(payload.email)) { showMsg("#oInfo", "Укажите корректную электронную почту."); return; }
   if (payload.password.length < 8) { showMsg("#oInfo", "Пароль должен содержать не менее 8 символов."); return; }
   await withBusy($("#oRegister"), async () => {
@@ -1408,11 +1469,12 @@ document.addEventListener("click", async ev => {
     if (payload.name.length < 2) { showMsg("#profMsg", "Имя должно содержать не менее 2 символов."); return; }
     if ($("#profPhone")) {
       Object.assign(payload, {
-        phone: ($("#profPhone")?.value || "").trim(),
+        phone: normalizePhone($("#profPhone")?.value || ""),
         telegram: ($("#profTg")?.value || "").trim(),
         site: ($("#profSite")?.value || "").trim(),
         description: ($("#profDesc")?.value || "").trim()
       });
+      if (payload.phone && !isPhone(payload.phone)) { showMsg("#profMsg", "Телефон должен начинаться с +373 и содержать не менее 8 цифр."); return; }
       if (payload.site && !safeHref(payload.site)) { showMsg("#profMsg", "Укажите корректный адрес сайта."); return; }
       if (payload.description.length > 2000) { showMsg("#profMsg", "Описание слишком длинное."); return; }
     }
@@ -1665,13 +1727,13 @@ async function sendApplication() {
   const payload = {
     eventId: event.id,
     name: ($("#aName")?.value || "").trim(),
-    phone: ($("#aPhone")?.value || "").trim(),
+    phone: normalizePhone($("#aPhone")?.value || ""),
     age: ($("#aAge")?.value || "").trim(),
     city: ($("#aCity")?.value || "").trim(),
     message: ($("#aMsg")?.value || "").trim()
   };
   if (payload.name.length < 2) { showMsg("#aInfo", "Укажите имя."); return; }
-  if (payload.phone.length < 5) { showMsg("#aInfo", "Укажите телефон или Telegram."); return; }
+  if (!isPhone(payload.phone)) { showMsg("#aInfo", "Укажите телефон в формате +373 XX XXX XXX."); return; }
   if (payload.age && (+payload.age < 4 || +payload.age > 100)) { showMsg("#aInfo", "Проверьте возраст ребёнка."); return; }
   if (payload.message.length > 1000) { showMsg("#aInfo", "Сообщение слишком длинное."); return; }
   await withBusy($("#aSend"), async () => {
@@ -1741,6 +1803,8 @@ async function boot() {
   state.ready = true;
   migrateLegacySession();
   authUI();
+  fillCitySelects();
+  bindPhones(document);
   const cached = restorePublicCache();
   route();
   /* Публичные данные грузим сразу, не дожидаясь проверки входа:

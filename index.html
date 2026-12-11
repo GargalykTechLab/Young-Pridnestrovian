@@ -206,7 +206,8 @@ h3{letter-spacing:-.03em}
 .md label{display:block;font-size:.84rem;font-weight:700;margin:11px 0 4px}
 .md input,.md textarea,.md select{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;font:inherit;color:var(--ink)}
 .md textarea{resize:vertical}
-.acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;position:sticky;bottom:-2px;background:#fff;padding:10px 0 2px;z-index:1}
+.acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+#applyM .acts{position:sticky;bottom:-2px;background:#fff;padding:10px 0 2px;z-index:1}
 .acts .btn{flex:1}
 .msg{margin-top:10px;font-size:.88rem;font-weight:700;color:#b3261e;min-height:1.1em}
 .msg.ok{color:#1b7a3a}
@@ -361,9 +362,9 @@ body{-webkit-tap-highlight-color:transparent}
   <div class="meta" id="applyE"></div>
   <p class="field-help" style="margin:6px 0 2px">Данные видны только организатору.</p>
   <label for="aName">Имя <span class="required">*</span></label><input id="aName" autocomplete="name">
-  <label for="aPhone">Телефон или Telegram <span class="required">*</span></label><input id="aPhone" type="tel" autocomplete="tel" placeholder="+373 ... или @username">
+  <label for="aPhone">Телефон <span class="required">*</span></label><input id="aPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="+373 60 000 000">
   <label for="aAge">Возраст ребёнка</label><input id="aAge" type="number" min="5" max="25" inputmode="numeric">
-  <label for="aCity">Город</label><input id="aCity" autocomplete="address-level2">
+  <label for="aCity">Город</label><select id="aCity" autocomplete="address-level2"></select>
   <label for="aMsg">Сообщение</label><textarea id="aMsg" rows="3" placeholder="Удобное время для связи или вопросы организатору"></textarea>
   <div class="msg" id="aInfo" role="status"></div>
   <div class="acts"><button class="btn" id="aSend" type="button">Отправить заявку</button><button class="btn ghost" data-x type="button">Закрыть</button></div>
@@ -388,7 +389,7 @@ body{-webkit-tap-highlight-color:transparent}
     <label for="uName">Имя <span class="required">*</span></label><input id="uName" autocomplete="name" maxlength="80">
     <label for="uEmail">Электронная почта <span class="required">*</span></label><input id="uEmail" type="email" autocomplete="email">
     <label for="uPass">Пароль <span class="required">*</span></label><input id="uPass" type="password" autocomplete="new-password" minlength="8" placeholder="Минимум 8 символов">
-    <label for="uCity">Город</label><input id="uCity" autocomplete="address-level2" placeholder="Например: Тирасполь">
+    <label for="uCity">Город</label><select id="uCity" autocomplete="address-level2"></select>
     <div class="msg" id="uInfo" role="status"></div>
     <div class="acts"><button class="btn" id="uRegister" type="button">Создать аккаунт</button><button class="btn ghost" data-x type="button">Закрыть</button></div>
   </section>
@@ -396,9 +397,9 @@ body{-webkit-tap-highlight-color:transparent}
     <p class="auth-hint">Регистрация организации требует персонального 8-значного кода, выданного администратором сайта.</p>
     <label for="oName">Название организации <span class="required">*</span></label><input id="oName" maxlength="120">
     <label for="oType">Тип организации <span class="required">*</span></label><select id="oType"><option value="">Выберите тип</option><option>Школа</option><option>Кружок</option><option>Секция</option><option>Волонтёрский отряд</option><option>IT-клуб</option><option>Спортшкола</option><option>Дом культуры</option><option>Библиотека</option><option>Другое</option></select>
-    <label for="oCity">Город <span class="required">*</span></label><input id="oCity" placeholder="Например: Тирасполь">
+    <label for="oCity">Город <span class="required">*</span></label><select id="oCity"></select>
     <label for="oDesc">Что ваша организация предлагает детям?</label><textarea id="oDesc" rows="3" maxlength="1500"></textarea>
-    <label for="oContact">Контактный телефон</label><input id="oContact" placeholder="+373 ...">
+    <label for="oContact">Контактный телефон</label><input id="oContact" type="tel" inputmode="tel" maxlength="20" placeholder="+373 60 000 000">
     <label for="oTg">Telegram (необязательно)</label><input id="oTg" placeholder="@username или ссылка">
     <label for="oEmail">Электронная почта для входа <span class="required">*</span></label><input id="oEmail" type="email" autocomplete="email">
     <label for="oPass">Пароль <span class="required">*</span></label><input id="oPass" type="password" autocomplete="new-password" minlength="8" placeholder="Минимум 8 символов">
