@@ -8,6 +8,7 @@ import * as account from "./handlers/account.js";
 import * as org from "./handlers/org.js";
 import * as admin from "./handlers/admin.js";
 import * as oauth from "./oauth.js";
+import * as telegram from "./handlers/telegram.js";
 
 function safeDecode(v) {
   try { return decodeURIComponent(v); } catch { return v; }
@@ -71,6 +72,18 @@ export default {
       if (path === "/api/auth/google") {
         only(method, ["POST"]);
         return await oauth.googleAuth(base);
+      }
+      if (path === "/api/auth/telegram/start") {
+        only(method, ["POST"]);
+        return await telegram.telegramStart(base);
+      }
+      if (path === "/api/auth/telegram/status") {
+        only(method, ["GET"]);
+        return await telegram.telegramStatus(base);
+      }
+      if (path === "/api/auth/telegram/webhook") {
+        only(method, ["POST"]);
+        return await telegram.telegramWebhook(base);
       }
       if (path === "/api/login") {
         only(method, ["POST"]);

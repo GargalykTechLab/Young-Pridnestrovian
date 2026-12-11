@@ -124,7 +124,9 @@ export function publicUser(user) {
     status: user.status,
     email_verified: Number(user.email_verified) ? 1 : 0,
     avatar: user.avatar || "",
-    provider: user.google_id ? "google" : "password",
+    phone: user.phone || "",
+    telegram: user.telegram_username || "",
+    provider: user.google_id ? "google" : user.telegram_id ? "telegram" : "password",
     created_at: user.created_at
   };
 }

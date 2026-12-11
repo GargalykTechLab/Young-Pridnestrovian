@@ -12,4 +12,5 @@ migrations_dir = "migrations"
 [vars]
 ALLOWED_ORIGINS = "https://young-pridnestrovian.duckdns.org,http://young-pridnestrovian.duckdns.org,https://gargalyktechlab.github.io,http://localhost:8080,http://127.0.0.1:8080"
 ENVIRONMENT = "production"
+SITE_URL = "https://young-pridnestrovian.duckdns.org"
 GOOGLE_CLIENT_ID = "584037154650-kbqktpkk0fq0u75lcnl7g36r1ga24vfm.apps.googleusercontent.com"

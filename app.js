@@ -876,6 +876,9 @@ function vCabinet() {
     </div><div class="msg" id="profMsg" role="status"></div>
     <div class="acts" style="max-width:260px"><button class="btn" id="profSave" type="button">Сохранить профиль</button></div></div>
     <div class="panel"><h2>Безопасность</h2>
+      ${state.me.provider === "telegram" ? `
+      <p class="field-help" style="margin:0 0 4px">Вы входите через Telegram. Номер телефона подтверждён самим Telegram, пароль не нужен.</p>
+      <p class="field-help" style="margin:0">${esc(state.me.phone || "")}${state.me.telegram ? " · @" + esc(state.me.telegram) : ""}</p>` : `
       <p class="field-help" style="margin:0 0 12px">${state.me.provider === "google"
         ? "Вы входите через Google. Пароль не обязателен, но можно задать его как запасной способ входа."
         : "Смените пароль, если он мог стать известен другим. После смены вход на других устройствах завершится, а на этом — сохранится."}</p>
@@ -885,12 +888,14 @@ function vCabinet() {
         <div class="field"><label for="newPass2">Повторите новый пароль</label><input id="newPass2" type="password" autocomplete="new-password" minlength="8"></div>
       </div>
       <div class="msg" id="passMsg" role="status"></div>
-      <div class="acts" style="max-width:260px"><button class="btn" id="passSave" type="button">Сменить пароль</button></div>
+      <div class="acts" style="max-width:260px"><button class="btn" id="passSave" type="button">Сменить пароль</button></div>`}
     </div>`;
   }
 
   return `<h1>${esc(state.me.name || "Личный кабинет")}</h1>
-    <div class="meta" style="margin-top:-10px;margin-bottom:14px">${esc(state.me.email || "")} · ${isOrg ? "Аккаунт организации" : "Аккаунт участника"}</div>
+    <div class="meta" style="margin-top:-10px;margin-bottom:14px">${esc(state.me.provider === "telegram"
+      ? [state.me.phone, state.me.telegram ? "@" + state.me.telegram : ""].filter(Boolean).join(" · ") || "Telegram"
+      : state.me.email || "")} · ${isOrg ? "Аккаунт организации" : "Аккаунт участника"}</div>
     <div class="subtabs">${tabs.map(([k, l]) => `<button type="button" class="${state.cabTab === k ? "on" : ""}" data-cab-tab="${k}">${l}</button>`).join("")}</div>
     ${body}`;
 }
@@ -1112,6 +1117,7 @@ function openModal(el) {
 }
 function closeModals() {
   const had = anyModalOpen();
+  stopTgPolling();
   $$(".mb").forEach(b => {
     b.classList.remove("on");
     b.setAttribute("aria-hidden", "true");
@@ -1146,6 +1152,7 @@ function authTab(which) {
   if (title) title.textContent = which === "login" ? "Вход" : which === "user" ? "Регистрация участника" : "Регистрация организации";
 }
 function openAuth(which = "login") {
+  stopTgPolling();
   ["#lInfo", "#uInfo", "#oInfo"].forEach(sel => { const el = $(sel); if (el) { el.className = "msg"; el.textContent = ""; } });
   authTab(which);
   openModal($("#loginM"));
@@ -1252,6 +1259,18 @@ function initGoogle() {
   }, 250);
 }
 
+function finishAuth(j, label) {
+  storeSession(j);
+  closeModals();
+  authUI();
+  location.hash = j.role === "admin" ? "#/admin" : "#/cabinet";
+  route();
+  const done = loadMe(false).then(() => render());
+  if (j.role === "admin") loadAdmin();
+  announce(label);
+  return done;
+}
+
 async function onGoogleCredential(response) {
   if (googleBusy) return;
   if (!response?.credential) {
@@ -1263,18 +1282,68 @@ async function onGoogleCredential(response) {
   try {
     const j = await api("/api/auth/google", { method: "POST", body: { credential: response.credential } });
     if (!j.token) throw new Error("Сервер не выдал токен входа.");
-    storeSession(j);
-    closeModals();
-    authUI();
-    await loadMe(false);
-    location.hash = j.role === "admin" ? "#/admin" : "#/cabinet";
-    route();
-    if (j.role === "admin") loadAdmin();
-    announce("Вы вошли через Google.");
+    await finishAuth(j, "Вы вошли через Google.");
   } catch (e) {
     showMsg("#uInfo", e.message || "Не удалось войти через Google. Попробуйте ещё раз.");
   } finally {
     googleBusy = false;
+  }
+}
+
+/* ---------- вход через Telegram ---------- */
+let tgPoll = null;
+let tgBusy = false;
+
+function stopTgPolling() {
+  if (tgPoll) { clearInterval(tgPoll); tgPoll = null; }
+  tgBusy = false;
+  const wait = $("#tgWait");
+  if (wait) wait.hidden = true;
+}
+
+async function startTelegram() {
+  if (tgBusy) { stopTgPolling(); return; }
+  stopTgPolling();
+  tgBusy = true;
+  showMsg("#uInfo", "Открываем Telegram…", true);
+  try {
+    const j = await api("/api/auth/telegram/start", { method: "POST", body: {} });
+    if (!j.url || !j.ticket) throw new Error("Сервер не выдал ссылку на бота.");
+
+    const link = $("#tgLink");
+    if (link) link.href = j.url;
+    const wait = $("#tgWait");
+    if (wait) wait.hidden = false;
+    try { window.open(j.url, "_blank", "noopener"); } catch { /* окно могло быть заблокировано */ }
+    showMsg("#uInfo", "Открыли Telegram. Нажмите в боте «Отправить мой номер».", true);
+
+    const deadline = Date.now() + (Number(j.expiresIn) || 600) * 1000;
+    tgPoll = setInterval(async () => {
+      if (!tgPoll) return;
+      if (Date.now() > deadline) {
+        stopTgPolling();
+        showMsg("#uInfo", "Время ожидания истекло. Нажмите «Продолжить в Telegram» ещё раз.");
+        return;
+      }
+      try {
+        const s = await api("/api/auth/telegram/status?ticket=" + encodeURIComponent(j.ticket));
+        if (s.status === "ok" && s.token) {
+          stopTgPolling();
+          await finishAuth(s, "Вы вошли через Telegram.");
+        } else if (s.status === "expired") {
+          stopTgPolling();
+          showMsg("#uInfo", "Ссылка устарела. Нажмите «Продолжить в Telegram» ещё раз.");
+        }
+      } catch (e) {
+        if (e.code === "blocked" || e.status === 403) {
+          stopTgPolling();
+          showMsg("#uInfo", e.message || "Аккаунт заблокирован.");
+        }
+      }
+    }, 2000);
+  } catch (e) {
+    stopTgPolling();
+    showMsg("#uInfo", e.message || "Не удалось начать вход через Telegram.");
   }
 }
 
@@ -1678,7 +1747,8 @@ document.addEventListener("click", async ev => {
     const n1 = ($(admin ? "#admPassNew" : "#newPass")?.value || "");
     const n2 = ($(admin ? "#admPassNew2" : "#newPass2")?.value || "");
     const msgSel = admin ? "#admPassMsg" : "#passMsg";
-    if (!cur) { showMsg(msgSel, "Введите текущий пароль."); return; }
+    const needsCurrent = admin || (state.me?.provider !== "google" && state.me?.provider !== "telegram");
+    if (needsCurrent && !cur) { showMsg(msgSel, "Введите текущий пароль."); return; }
     if (n1.length < 8) { showMsg(msgSel, "Новый пароль — не менее 8 символов."); return; }
     if (n1 !== n2) { showMsg(msgSel, "Пароли не совпадают."); return; }
     await withBusy(t, async () => {
@@ -1823,6 +1893,7 @@ $("#loginBtn")?.addEventListener("click", () => {
 });
 $("#aSend")?.addEventListener("click", sendApplication);
 $("#lSend")?.addEventListener("click", doLogin);
+$("#tgBtn")?.addEventListener("click", startTelegram);
 $("#oRegister")?.addEventListener("click", doOrgRegister);
 
 $$(".mb").forEach(m => m.setAttribute("aria-hidden", "true"));

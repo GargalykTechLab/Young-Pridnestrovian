@@ -218,6 +218,14 @@ h3{letter-spacing:-.03em}
 .auth-hint{font-size:.78rem;color:var(--mute);margin:8px 0 12px;line-height:1.45}
 .gbtn{display:flex;justify-content:center;align-items:center;min-height:46px;margin:8px 0 4px}
 .gbtn iframe{max-width:100%}
+.auth-or{display:flex;align-items:center;gap:10px;margin:10px 0;color:var(--mute);font-size:.78rem;font-weight:700}
+.auth-or::before,.auth-or::after{content:"";flex:1;height:1px;background:#e6e8f0}
+.btn.tg{background:#229ED9;width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.tg:hover{background:#1b8cbe}
+.tg-ico{font-size:1.1em;line-height:1}
+.tg-wait{margin:10px 0 0;padding:12px 14px;border-radius:12px;background:#f2f8fd;border:1px solid #d6e9f7;font-size:.84rem;line-height:1.45}
+.tg-wait p{margin:0 0 8px}
+.tg-wait .btn{width:100%}
 .field-help{font-size:.75rem;color:var(--mute);margin-top:5px}
 .required{color:var(--acc)}
 
@@ -388,9 +396,15 @@ body{-webkit-tap-highlight-color:transparent}
     <div class="acts"><button class="btn" id="lSend" type="button">Войти</button><button class="btn ghost" data-x type="button">Закрыть</button></div>
   </section>
   <section id="userRegPane" hidden>
-    <p class="auth-hint">Один клик — и аккаунт готов. Имя и почту возьмём из вашего аккаунта Google, пароль не нужен.</p>
+    <p class="auth-hint">Аккаунт создаётся в один шаг — пароль не нужен. Выберите способ входа.</p>
     <div class="gbtn" id="gBtn"></div>
-    <p class="field-help" id="gHint">Вход откроется в отдельном окне Google. Данные передаются только Google и этому сайту.</p>
+    <div class="auth-or"><span>или</span></div>
+    <button class="btn tg" id="tgBtn" type="button"><span class="tg-ico" aria-hidden="true">✈</span> Продолжить в Telegram</button>
+    <p class="field-help" id="gHint">Google передаёт имя и почту, Telegram — имя и номер телефона из вашего профиля. Другие данные не запрашиваются.</p>
+    <div class="tg-wait" id="tgWait" hidden>
+      <p>Откройте Telegram и нажмите в боте <b>«Отправить мой номер»</b> — вход произойдёт сам.</p>
+      <a class="btn ghost" id="tgLink" href="https://t.me" target="_blank" rel="noopener">Открыть бота ещё раз</a>
+    </div>
     <div class="msg" id="uInfo" role="status"></div>
     <div class="acts"><button class="btn ghost" data-x type="button">Закрыть</button></div>
   </section>
