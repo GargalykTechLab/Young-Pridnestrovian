@@ -372,10 +372,10 @@ body{-webkit-tap-highlight-color:transparent}
 
 <div class="mb" id="loginM" role="dialog" aria-modal="true" aria-labelledby="loginT"><div class="md">
   <div class="md-hd"><h2 id="loginT">Личный кабинет</h2><button class="md-x" data-x type="button" aria-label="Закрыть">×</button></div>
-  <div class="auth-switch">
-    <button type="button" class="active" data-auth-tab="login">Вход</button>
-    <button type="button" data-auth-tab="user">Регистрация</button>
-    <button type="button" data-auth-tab="org">Организация</button>
+  <div class="auth-switch" role="tablist" aria-label="Вход или регистрация">
+    <button type="button" role="tab" class="active" data-auth-tab="login">Вход</button>
+    <button type="button" role="tab" data-auth-tab="user">Регистрация</button>
+    <button type="button" role="tab" data-auth-tab="org">Организация</button>
   </div>
   <section id="loginPane">
     <label for="lLogin">Логин или электронная почта</label><input id="lLogin" autocomplete="username">
