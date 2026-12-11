@@ -66,7 +66,17 @@ npx wrangler secret put JWT_SECRET
 npx wrangler secret put SETUP_TOKEN
 # соль для хеширования IP в аудите
 npx wrangler secret put IP_SALT
+# отправка кодов подтверждения почты (Resend)
+npx wrangler secret put RESEND_API_KEY
+# адрес отправителя, например: Юный Приднестровец <onboarding@resend.dev>
+npx wrangler secret put MAIL_FROM
+# куда приходят ответы на письма (необязательно)
+npx wrangler secret put MAIL_REPLY_TO
 ```
+
+Для Brevo вместо `RESEND_API_KEY` задайте `BREVO_API_KEY`.
+Без `MAIL_FROM` и ключа сервиса регистрация создаёт аккаунт, но письмо
+не отправляется — пользователь увидит кнопку «Отправить ещё раз».
 
 Сгенерировать значения можно так:
 

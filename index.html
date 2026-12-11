@@ -7,6 +7,7 @@
 <meta name="description" content="Кружки, секции, олимпиады, волонтёрство и события для школьников Приднестровья в одном месте.">
 <meta name="theme-color" content="#C62828">
 <meta name="yp-api" content="https://youngpmr.vasyagarga12.workers.dev">
+<meta name="google-client-id" content="584037154650-kbqktpkk0fq0u75lcnl7g36r1ga24vfm.apps.googleusercontent.com">
 <link rel="canonical" href="https://young-pridnestrovian.duckdns.org/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Юный Приднестровец">
@@ -215,6 +216,8 @@ h3{letter-spacing:-.03em}
 .auth-switch button{flex:1;border:0;background:transparent;border-radius:10px;padding:8px 6px;font-size:.8rem;font-weight:800;color:var(--mute);cursor:pointer}
 .auth-switch button.active{background:#fff;color:var(--acc);box-shadow:0 2px 8px rgba(25,35,75,.07)}
 .auth-hint{font-size:.78rem;color:var(--mute);margin:8px 0 12px;line-height:1.45}
+.gbtn{display:flex;justify-content:center;align-items:center;min-height:46px;margin:8px 0 4px}
+.gbtn iframe{max-width:100%}
 .field-help{font-size:.75rem;color:var(--mute);margin-top:5px}
 .required{color:var(--acc)}
 
@@ -385,13 +388,11 @@ body{-webkit-tap-highlight-color:transparent}
     <div class="acts"><button class="btn" id="lSend" type="button">Войти</button><button class="btn ghost" data-x type="button">Закрыть</button></div>
   </section>
   <section id="userRegPane" hidden>
-    <p class="auth-hint">Создайте аккаунт, чтобы сохранять избранные кружки и следить за статусами своих заявок.</p>
-    <label for="uName">Имя <span class="required">*</span></label><input id="uName" autocomplete="name" maxlength="80">
-    <label for="uEmail">Электронная почта <span class="required">*</span></label><input id="uEmail" type="email" autocomplete="email">
-    <label for="uPass">Пароль <span class="required">*</span></label><input id="uPass" type="password" autocomplete="new-password" minlength="8" placeholder="Минимум 8 символов">
-    <label for="uCity">Город</label><select id="uCity" autocomplete="address-level2"></select>
+    <p class="auth-hint">Один клик — и аккаунт готов. Имя и почту возьмём из вашего аккаунта Google, пароль не нужен.</p>
+    <div class="gbtn" id="gBtn"></div>
+    <p class="field-help" id="gHint">Вход откроется в отдельном окне Google. Данные передаются только Google и этому сайту.</p>
     <div class="msg" id="uInfo" role="status"></div>
-    <div class="acts"><button class="btn" id="uRegister" type="button">Создать аккаунт</button><button class="btn ghost" data-x type="button">Закрыть</button></div>
+    <div class="acts"><button class="btn ghost" data-x type="button">Закрыть</button></div>
   </section>
   <section id="orgRegPane" hidden>
     <p class="auth-hint">Регистрация организации требует персонального 8-значного кода, выданного администратором сайта.</p>
@@ -410,6 +411,7 @@ body{-webkit-tap-highlight-color:transparent}
   </section>
 </div></div>
 
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>

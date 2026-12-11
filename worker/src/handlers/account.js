@@ -43,52 +43,7 @@ function appOut(row) {
   };
 }
 
-export async function register(ctx) {
-  await rateLimit(ctx, "register", 5, 3600);
-  const body = await readJson(ctx.request);
-  const name = str(body.name, "имя", { min: 2, max: 80, required: true });
-  const email = str(body.email, "электронную почту", { max: 190, required: true }).toLowerCase();
-  const password = String(body.password || "");
-  const city = str(body.city, "город", { max: 80 });
-
-  if (!isEmail(email)) throw new HttpError(400, "Укажите корректную электронную почту.", "validation");
-  if (password.length < 8) throw new HttpError(400, "Пароль должен содержать не менее 8 символов.", "validation");
-  if (password.length > 200) throw new HttpError(400, "Пароль слишком длинный.", "validation");
-
-  const exists = await ctx.env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
-  if (exists) throw new HttpError(409, "Аккаунт с такой почтой уже существует.", "conflict");
-
-  const now = nowIso();
-  const user = {
-    id: crypto.randomUUID(),
-    role: "youth",
-    name,
-    email,
-    login: null,
-    password_hash: await hashPassword(password),
-    city,
-    status: "active",
-    token_version: 0,
-    created_at: now,
-    updated_at: now
-  };
-
-  try {
-    await ctx.env.DB.prepare(`
-      INSERT INTO users (id, role, name, email, login, password_hash, city, status, token_version, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).bind(
-      user.id, user.role, user.name, user.email, user.login, user.password_hash,
-      user.city, user.status, user.token_version, user.created_at, user.updated_at
-    ).run();
-  } catch {
-    throw new HttpError(409, "Аккаунт с такой почтой уже существует.", "conflict");
-  }
-
-  const pair = await tokenPair(ctx, user);
-  await audit(ctx, user.id, "register", user.id);
-  return json(ctx, { ...pair, message: "Аккаунт создан." }, 201);
-}
+/* ---------- вход ---------- */
 
 export async function login(ctx) {
   const body = await readJson(ctx.request);
@@ -233,14 +188,19 @@ export async function changePassword(ctx) {
   const body = await readJson(ctx.request);
   const current = String(body.currentPassword || "");
   const next = String(body.newPassword || "");
-  if (!current) throw new HttpError(400, "Укажите текущий пароль.", "validation");
   if (next.length < 8) throw new HttpError(400, "Новый пароль — не менее 8 символов.", "validation");
   if (next.length > 200) throw new HttpError(400, "Новый пароль слишком длинный.", "validation");
-  if (next === current) throw new HttpError(400, "Новый пароль должен отличаться от текущего.", "validation");
 
   const fresh = await getUserById(ctx.env, user.id);
-  if (!fresh || !(await verifyPassword(current, fresh.password_hash))) {
-    throw new HttpError(400, "Текущий пароль указан неверно.", "invalid_password");
+  const hasPassword = fresh && !String(fresh.password_hash || "").startsWith("oauth$");
+  if (hasPassword) {
+    if (!current) throw new HttpError(400, "Укажите текущий пароль.", "validation");
+    if (next === current) throw new HttpError(400, "Новый пароль должен отличаться от текущего.", "validation");
+    if (!(await verifyPassword(current, fresh.password_hash))) {
+      throw new HttpError(400, "Текущий пароль указан неверно.", "invalid_password");
+    }
+  } else if (current) {
+    throw new HttpError(400, "У этого аккаунта пока нет пароля — оставьте поле «Текущий пароль» пустым.", "validation");
   }
 
   await ctx.env.DB.prepare("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?")
@@ -322,8 +282,8 @@ export async function registerOrg(ctx) {
   try {
     await ctx.env.DB.batch([
       ctx.env.DB.prepare(`
-        INSERT INTO users (id, role, name, email, login, password_hash, city, status, token_version, created_at, updated_at)
-        VALUES (?, 'org', ?, ?, NULL, ?, ?, 'active', 0, ?, ?)
+        INSERT INTO users (id, role, name, email, login, password_hash, city, status, email_verified, token_version, created_at, updated_at)
+        VALUES (?, 'org', ?, ?, NULL, ?, ?, 'active', 1, 0, ?, ?)
       `).bind(userId, name, email, hash, city, now, now),
       ctx.env.DB.prepare(`
         INSERT INTO organizations
@@ -347,7 +307,7 @@ export async function registerOrg(ctx) {
 
   const user = {
     id: userId, role: "org", name, email, city, status: "active",
-    token_version: 0, created_at: now, updated_at: now
+    email_verified: 1, token_version: 0, created_at: now, updated_at: now
   };
   const pair = await tokenPair(ctx, user);
   await audit(ctx, userId, "org_register", orgId, { code });

@@ -322,13 +322,14 @@ export async function setup(ctx) {
     password_hash: await hashPassword(password),
     city: "",
     status: "active",
+    email_verified: 1,
     token_version: 0,
     created_at: now,
     updated_at: now
   };
   await ctx.env.DB.prepare(`
-    INSERT INTO users (id, role, name, email, login, password_hash, city, status, token_version, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO users (id, role, name, email, login, password_hash, city, status, email_verified, token_version, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
   `).bind(
     user.id, user.role, user.name, user.email, user.login, user.password_hash,
     user.city, user.status, user.token_version, user.created_at, user.updated_at

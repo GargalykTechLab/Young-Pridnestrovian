@@ -122,6 +122,9 @@ export function publicUser(user) {
     email: user.email,
     city: user.city || "",
     status: user.status,
+    email_verified: Number(user.email_verified) ? 1 : 0,
+    avatar: user.avatar || "",
+    provider: user.google_id ? "google" : "password",
     created_at: user.created_at
   };
 }

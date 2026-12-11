@@ -7,6 +7,7 @@ import * as pub from "./handlers/public.js";
 import * as account from "./handlers/account.js";
 import * as org from "./handlers/org.js";
 import * as admin from "./handlers/admin.js";
+import * as oauth from "./oauth.js";
 
 function safeDecode(v) {
   try { return decodeURIComponent(v); } catch { return v; }
@@ -67,9 +68,9 @@ export default {
         return await pub.listOrgs(base);
       }
 
-      if (path === "/api/register") {
+      if (path === "/api/auth/google") {
         only(method, ["POST"]);
-        return await account.register(base);
+        return await oauth.googleAuth(base);
       }
       if (path === "/api/login") {
         only(method, ["POST"]);

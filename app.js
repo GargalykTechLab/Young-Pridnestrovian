@@ -876,9 +876,11 @@ function vCabinet() {
     </div><div class="msg" id="profMsg" role="status"></div>
     <div class="acts" style="max-width:260px"><button class="btn" id="profSave" type="button">Сохранить профиль</button></div></div>
     <div class="panel"><h2>Безопасность</h2>
-      <p class="field-help" style="margin:0 0 12px">Смените пароль, если он мог стать известен другим. После смены вход на других устройствах завершится, а на этом — сохранится.</p>
+      <p class="field-help" style="margin:0 0 12px">${state.me.provider === "google"
+        ? "Вы входите через Google. Пароль не обязателен, но можно задать его как запасной способ входа."
+        : "Смените пароль, если он мог стать известен другим. После смены вход на других устройствах завершится, а на этом — сохранится."}</p>
       <div class="fgrid">
-        <div class="field full"><label for="curPass">Текущий пароль</label><input id="curPass" type="password" autocomplete="current-password"></div>
+        ${state.me.provider === "google" ? "" : `<div class="field full"><label for="curPass">Текущий пароль</label><input id="curPass" type="password" autocomplete="current-password"></div>`}
         <div class="field"><label for="newPass">Новый пароль</label><input id="newPass" type="password" autocomplete="new-password" minlength="8" placeholder="Минимум 8 символов"></div>
         <div class="field"><label for="newPass2">Повторите новый пароль</label><input id="newPass2" type="password" autocomplete="new-password" minlength="8"></div>
       </div>
@@ -1147,7 +1149,8 @@ function openAuth(which = "login") {
   ["#lInfo", "#uInfo", "#oInfo"].forEach(sel => { const el = $(sel); if (el) { el.className = "msg"; el.textContent = ""; } });
   authTab(which);
   openModal($("#loginM"));
-  const focusMap = { login: "#lLogin", user: "#uName", org: "#oName" };
+  if (which === "user") initGoogle();
+  const focusMap = { login: "#lLogin", user: "#gBtn", org: "#oName" };
   setTimeout(() => { const el = $(focusMap[which]); if (el) el.focus({ preventScroll: true }); }, 40);
 }
 function openApply() {
@@ -1192,28 +1195,87 @@ async function doLogin() {
   });
 }
 
-async function doUserRegister() {
-  const name = $("#uName").value.trim();
-  const email = $("#uEmail").value.trim().toLowerCase();
-  const password = $("#uPass").value;
-  const city = $("#uCity").value.trim();
-  if (!name || !email || !password) { showMsg("#uInfo", "Заполните имя, электронную почту и пароль."); return; }
-  if (name.length < 2) { showMsg("#uInfo", "Имя должно содержать не менее 2 символов."); return; }
-  if (!isEmail(email)) { showMsg("#uInfo", "Укажите корректную электронную почту."); return; }
-  if (password.length < 8) { showMsg("#uInfo", "Пароль должен содержать не менее 8 символов."); return; }
-  await withBusy($("#uRegister"), async () => {
-    try {
-      const j = await api("/api/register", { method: "POST", body: { name, email, password, city } });
-      if (!j.token) throw new Error("Сервер не выдал токен входа.");
-      storeSession(j);
-      showMsg("#uInfo", j.message || "Регистрация прошла успешно.", true);
-      authUI();
-      await loadMe(false);
-      setTimeout(() => { closeModals(); location.hash = "#/cabinet"; route(); announce("Аккаунт создан."); }, 450);
-    } catch (e) {
-      showMsg("#uInfo", e.message || "Не удалось зарегистрироваться.");
+﻿const GOOGLE_CLIENT_ID = (document.querySelector('meta[name="google-client-id"]')?.content || "").trim();
+const GOOGLE_PLACEHOLDER = "PASTE_GOOGLE_CLIENT_ID";
+let googleReady = false;
+let googleBusy = false;
+
+function googleConfigured() {
+  return !!GOOGLE_CLIENT_ID && GOOGLE_CLIENT_ID !== GOOGLE_PLACEHOLDER;
+}
+
+function initGoogle() {
+  const box = $("#gBtn");
+  if (!box) return;
+  if (!googleConfigured()) {
+    box.textContent = "";
+    const hint = $("#gHint");
+    if (hint) hint.textContent = "Вход через Google ещё настраивается. Загляните чуть позже.";
+    return;
+  }
+  const render = () => {
+    if (!window.google?.accounts?.id) return false;
+    if (!googleReady) {
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: onGoogleCredential,
+        auto_select: false,
+        cancel_on_tap_outside: true,
+        ux_mode: "popup",
+        locale: "ru"
+      });
+      googleReady = true;
     }
-  });
+    box.innerHTML = "";
+    window.google.accounts.id.renderButton(box, {
+      type: "standard",
+      theme: "outline",
+      size: "large",
+      text: "continue_with",
+      shape: "pill",
+      logo_alignment: "left",
+      width: 300,
+      locale: "ru"
+    });
+    return true;
+  };
+  if (render()) return;
+
+  box.textContent = "Загружаем Google…";
+  let tries = 0;
+  const timer = setInterval(() => {
+    tries += 1;
+    if (render() || tries > 40) {
+      clearInterval(timer);
+      if (tries > 40) showMsg("#uInfo", "Не удалось загрузить Google. Проверьте интернет и обновите страницу.");
+    }
+  }, 250);
+}
+
+async function onGoogleCredential(response) {
+  if (googleBusy) return;
+  if (!response?.credential) {
+    showMsg("#uInfo", "Google не передал данные входа. Попробуйте ещё раз.");
+    return;
+  }
+  googleBusy = true;
+  showMsg("#uInfo", "Проверяем аккаунт Google…", true);
+  try {
+    const j = await api("/api/auth/google", { method: "POST", body: { credential: response.credential } });
+    if (!j.token) throw new Error("Сервер не выдал токен входа.");
+    storeSession(j);
+    closeModals();
+    authUI();
+    await loadMe(false);
+    location.hash = j.role === "admin" ? "#/admin" : "#/cabinet";
+    route();
+    if (j.role === "admin") loadAdmin();
+    announce("Вы вошли через Google.");
+  } catch (e) {
+    showMsg("#uInfo", e.message || "Не удалось войти через Google. Попробуйте ещё раз.");
+  } finally {
+    googleBusy = false;
+  }
 }
 
 async function doOrgRegister() {
@@ -1708,7 +1770,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.closest?.("#loginM") && !e.target.matches("textarea,button")) {
     e.preventDefault();
     const tab = $("[data-auth-tab].active")?.dataset.authTab || "login";
-    const btn = { login: "#lSend", user: "#uRegister", org: "#oRegister" }[tab];
+    const btn = { login: "#lSend", org: "#oRegister" }[tab];
     const el = btn ? $(btn) : null;
     if (el && !el.disabled) el.click();
     return;
@@ -1761,7 +1823,6 @@ $("#loginBtn")?.addEventListener("click", () => {
 });
 $("#aSend")?.addEventListener("click", sendApplication);
 $("#lSend")?.addEventListener("click", doLogin);
-$("#uRegister")?.addEventListener("click", doUserRegister);
 $("#oRegister")?.addEventListener("click", doOrgRegister);
 
 $$(".mb").forEach(m => m.setAttribute("aria-hidden", "true"));
