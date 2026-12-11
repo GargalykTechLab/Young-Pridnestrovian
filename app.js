@@ -1216,8 +1216,7 @@ function initGoogle() {
   if (!box) return;
   if (!googleConfigured()) {
     box.textContent = "";
-    const hint = $("#gHint");
-    if (hint) hint.textContent = "Вход через Google ещё настраивается. Загляните чуть позже.";
+    showMsg("#uInfo", "Вход через Google ещё настраивается. Загляните чуть позже.");
     return;
   }
   const render = () => {
@@ -1238,7 +1237,7 @@ function initGoogle() {
       type: "standard",
       theme: "outline",
       size: "large",
-      text: "continue_with",
+      text: "signin_with",
       shape: "pill",
       logo_alignment: "left",
       width: 300,
@@ -1315,7 +1314,7 @@ async function startTelegram() {
     const wait = $("#tgWait");
     if (wait) wait.hidden = false;
     try { window.open(j.url, "_blank", "noopener"); } catch { /* окно могло быть заблокировано */ }
-    showMsg("#uInfo", "Открыли Telegram. Нажмите в боте «Отправить мой номер».", true);
+    showMsg("#uInfo", "Ждём подтверждения в Telegram…", true);
 
     const deadline = Date.now() + (Number(j.expiresIn) || 600) * 1000;
     tgPoll = setInterval(async () => {
