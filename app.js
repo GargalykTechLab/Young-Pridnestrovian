@@ -41,7 +41,7 @@ const REFRESH_KEY = "yp_refresh";
 const ROLE_KEY = "yp_role";
 const NAME_KEY = "yp_name";
 const PUBLIC_CACHE_KEY = "yp_public_cache";
-const PUBLIC_CACHE_VERSION = 2;
+const PUBLIC_CACHE_VERSION = 3;
 
 const state = {
   q: "", dir: "", city: "", age: "", cost: "", orgCity: "", orgQ: "",
