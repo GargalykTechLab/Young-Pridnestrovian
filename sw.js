@@ -4,7 +4,7 @@
    - статика: кэш → обновление в фоне;
    - /api/* и чужие домены: не перехватываем. */
 
-const VERSION = "yp-v4";
+const VERSION = "yp-v5";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 
@@ -16,6 +16,7 @@ const SHELL_FILES = [
   "./admin.js",
   "./manifest.webmanifest",
   "./offline.html",
+  "./privacy.html",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
