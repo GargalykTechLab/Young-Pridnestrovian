@@ -543,6 +543,7 @@ h3{letter-spacing:-.025em}
 .msg.ok{color:var(--ok)}
 .field-help{font-size:.75rem;color:var(--muted);margin-top:6px;line-height:1.45}
 .required{color:var(--err)}
+.opt{color:var(--muted);font-weight:600;font-size:.85em}
 .code-pill{
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-weight:800;font-size:.92rem;
   background:var(--surface-2);padding:4px 9px;border-radius:8px;letter-spacing:.08em;display:inline-block;
@@ -630,6 +631,13 @@ footer span{color:var(--muted);font-size:.85rem;margin-top:2px;display:block}
 .ft-links{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.84rem;font-weight:700;color:var(--accent)}
 .ft-links button,.ft-links a{background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit;font-weight:700}
 .ft-links button:hover,.ft-links a:hover{color:var(--cta)}
+.ft-admin{
+  display:inline-flex;align-items:center;gap:7px;margin-top:11px;
+  background:var(--accent);color:#fff;font-weight:800;font-size:.82rem;
+  padding:9px 15px;border-radius:999px;text-decoration:none;transition:background .15s,transform .15s;
+}
+.ft-admin:hover{background:var(--cta);transform:translateY(-1px)}
+.ft-admin .i{width:15px;height:15px}
 
 /* ============ тост ============ */
 .toast{
@@ -694,6 +702,7 @@ footer span{color:var(--muted);font-size:.85rem;margin-top:2px;display:block}
 <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10M8 11l4 4 4-4"/><path d="M4 19h16"/></symbol>
+<symbol id="i-tg" viewBox="0 0 24 24"><path d="M21 4 3 11l5 2 2 6 3-4 4 3 4-14z"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
 </defs></svg>
 
@@ -720,6 +729,7 @@ footer span{color:var(--muted);font-size:.85rem;margin-top:2px;display:block}
   <div>
     <b>Юный Приднестровец</b>
     <span>Кружки, секции, олимпиады и события ПМР</span>
+    <a class="ft-admin" href="https://t.me/Garga_13" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-tg"/></svg>Связь с администратором</a>
   </div>
   <div class="ft-links">
     <a href="#/search">Все события</a>
@@ -767,7 +777,7 @@ footer span{color:var(--muted);font-size:.85rem;margin-top:2px;display:block}
   <section id="loginPane">
     <label for="lLogin">Логин или электронная почта</label><input id="lLogin" autocomplete="username" placeholder="name@example.com">
     <label for="lPass">Пароль</label><input id="lPass" type="password" autocomplete="current-password" placeholder="Ваш пароль">
-    <p class="field-help">Забыли пароль? Напишите администратору платформы — он поможет восстановить доступ.</p>
+    <p class="field-help">Забыли пароль? <a href="https://t.me/Garga_13" target="_blank" rel="noopener">Напишите администратору в Telegram</a> — он поможет восстановить доступ.</p>
     <div class="msg" id="lInfo" role="status"></div>
     <div class="acts"><button class="btn" id="lSend" type="button">Войти</button><button class="btn ghost" data-x type="button">Закрыть</button></div>
   </section>
@@ -783,17 +793,18 @@ footer span{color:var(--muted);font-size:.85rem;margin-top:2px;display:block}
     <div class="acts"><button class="btn ghost" data-x type="button">Закрыть</button></div>
   </section>
   <section id="orgRegPane" hidden>
-    <p class="auth-hint">Регистрация организации требует персонального 8-значного кода, выданного администратором сайта.</p>
-    <label for="oName">Название организации <span class="required">*</span></label><input id="oName" maxlength="120" placeholder="Например: ДДЮТ Тирасполь">
-    <label for="oType">Тип организации <span class="required">*</span></label><select id="oType"><option value="">Выберите тип</option><option>Школа</option><option>Кружок</option><option>Секция</option><option>Волонтёрский отряд</option><option>IT-клуб</option><option>Спортшкола</option><option>Дом культуры</option><option>Библиотека</option><option>Другое</option></select>
+    <p class="auth-hint">Регистрация организации требует персонального 8-значного кода от администратора. Заявку проверит администратор — после этого организация сможет публиковать события.</p>
+    <label for="oName">Название компании <span class="required">*</span></label><input id="oName" maxlength="120" placeholder="Например: ДДЮТ Тирасполь">
+    <label for="oDesc">Описание компании <span class="opt">(чем занимаетесь и для кого)</span> <span class="required">*</span></label><textarea id="oDesc" rows="3" maxlength="1200" placeholder="Расскажите о компании в двух-трёх предложениях"></textarea>
+    <label for="oServices">Какие услуги предоставляет компания <span class="required">*</span></label><input id="oServices" maxlength="60" placeholder="Например: рисование, робототехника, подготовка к школе">
+    <label for="oRep">Законный представитель — ФИО <span class="opt">(необязательно)</span></label><input id="oRep" maxlength="120" placeholder="Фамилия, имя, отчество">
+    <label for="oContact">Контактный телефон <span class="required">*</span></label><input id="oContact" type="tel" inputmode="tel" maxlength="20" placeholder="+373 60 000 000">
+    <label for="oAddress">Адрес <span class="required">*</span></label><input id="oAddress" maxlength="200" placeholder="Город, улица, дом">
     <label for="oCity">Город <span class="required">*</span></label><select id="oCity"></select>
-    <label for="oDesc">Что ваша организация предлагает детям?</label><textarea id="oDesc" rows="3" maxlength="1500"></textarea>
-    <label for="oContact">Контактный телефон</label><input id="oContact" type="tel" inputmode="tel" maxlength="20" placeholder="+373 60 000 000">
-    <label for="oTg">Telegram (необязательно)</label><input id="oTg" placeholder="@username или ссылка">
     <label for="oEmail">Электронная почта для входа <span class="required">*</span></label><input id="oEmail" type="email" autocomplete="email" placeholder="org@example.com">
     <label for="oPass">Пароль <span class="required">*</span></label><input id="oPass" type="password" autocomplete="new-password" minlength="8" placeholder="Минимум 8 символов">
-    <label for="oCode">Код организации (8 знаков) <span class="required">*</span></label><input id="oCode" maxlength="8" pattern="[A-HJ-NP-Za-hj-np-z2-9]{8}" placeholder="Например: A7K9M2PQ" style="text-transform:uppercase;letter-spacing:.12em;font-weight:700">
-    <p class="field-help">Код запрашивается у администратора платформы.</p>
+    <label for="oCode">Код от администратора (8 знаков) <span class="required">*</span></label><input id="oCode" maxlength="8" pattern="[A-HJ-NP-Za-hj-np-z2-9]{8}" placeholder="Например: A7K9M2PQ" style="text-transform:uppercase;letter-spacing:.12em;font-weight:700">
+    <p class="field-help">Код выдаёт администратор. <a href="https://t.me/Garga_13" target="_blank" rel="noopener">Написать администратору в Telegram</a>.</p>
     <div class="msg" id="oInfo" role="status"></div>
     <div class="acts"><button class="btn" id="oRegister" type="button">Зарегистрировать организацию</button><button class="btn ghost" data-x type="button">Закрыть</button></div>
   </section>

@@ -4,7 +4,7 @@
    - статика: кэш → обновление в фоне;
    - /api/* и чужие домены: не перехватываем. */
 
-const VERSION = "yp-v6";
+const VERSION = "yp-v7";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 

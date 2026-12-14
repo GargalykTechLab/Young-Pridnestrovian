@@ -1524,19 +1524,25 @@ async function startTelegram() {
 
 async function doOrgRegister() {
   const code = $("#oCode").value.trim().toUpperCase();
+  const description = $("#oDesc").value.trim();
+  const services = $("#oServices").value.trim();
+  const representative = $("#oRep").value.trim();
+  const address = $("#oAddress").value.trim();
+  const details = [description];
+  if (representative) details.push(`Законный представитель: ${representative}`);
+  if (address) details.push(`Адрес: ${address}`);
   const payload = {
     name: $("#oName").value.trim(),
-    type: $("#oType").value,
+    type: services.slice(0, 60),
     city: $("#oCity").value.trim(),
-    description: $("#oDesc").value.trim(),
+    description: details.filter(Boolean).join("\n"),
     phone: normalizePhone($("#oContact").value.trim()),
-    telegram: $("#oTg").value.trim(),
     email: $("#oEmail").value.trim().toLowerCase(),
     password: $("#oPass").value,
     code
   };
-  if (!payload.name || !payload.type || !payload.city || !payload.email || !payload.password || !isCode(code)) {
-    showMsg("#oInfo", "Заполните обязательные поля и укажите 8-значный код (латинские буквы и цифры).");
+  if (!payload.name || !services || !payload.city || !description || !address || !payload.phone || !payload.email || !payload.password || !isCode(code)) {
+    showMsg("#oInfo", "Заполните обязательные поля: название, описание, услуги, телефон, адрес, город, почту, пароль и код.");
     return;
   }
   if (payload.name.length < 2) { showMsg("#oInfo", "Название организации слишком короткое."); return; }
