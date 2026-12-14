@@ -1263,7 +1263,7 @@ function authTab(which) {
     b.setAttribute("aria-selected", on ? "true" : "false");
   });
   const title = $("#loginT");
-  if (title) title.textContent = which === "login" ? "Вход" : which === "user" ? "Регистрация участника" : "Регистрация организации";
+  if (title) title.textContent = which === "login" ? "Вход по паролю" : which === "user" ? "Вход и регистрация" : "Регистрация организации";
 }
 function openAuth(which = "login") {
   stopTgPolling();

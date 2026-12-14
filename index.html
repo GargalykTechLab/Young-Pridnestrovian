@@ -600,6 +600,7 @@ h3{letter-spacing:-.025em}
   white-space:nowrap;
 }
 .auth-switch button.active{background:var(--surface);color:var(--accent);box-shadow:0 3px 10px rgba(35,38,43,.08)}
+@media(max-width:420px){.auth-switch button{white-space:normal;line-height:1.2;font-size:.74rem;padding:8px 3px}}
 .auth-hint{font-size:.78rem;color:var(--muted);margin:6px 0 12px;line-height:1.5}
 .gbtn{display:flex;justify-content:center;align-items:center;min-height:40px;margin:4px 0 10px}
 .gbtn>div,.gbtn iframe{max-width:100%}
@@ -759,7 +760,7 @@ footer span{color:var(--muted);font-size:.85rem;margin-top:2px;display:block}
   <div class="md-hd"><h2 id="loginT">Личный кабинет</h2><button class="md-x" data-x type="button" aria-label="Закрыть">×</button></div>
   <div class="auth-switch" role="tablist" aria-label="Вход или регистрация">
     <button type="button" role="tab" class="active" data-auth-tab="login">Вход</button>
-    <button type="button" role="tab" data-auth-tab="user">Регистрация</button>
+    <button type="button" role="tab" data-auth-tab="user">Google и Telegram</button>
     <button type="button" role="tab" data-auth-tab="org">Организация</button>
   </div>
   <section id="loginPane">
