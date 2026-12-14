@@ -35,6 +35,10 @@ const ORG_STATUS = {
   rejected: ["Отклонена", "t-paid"], blocked: ["Заблокирована", "t-paid"]
 };
 const EVENT_STATUS = { published: "Опубликовано", draft: "Черновик", archived: "В архиве" };
+function eventStatusTag(status) {
+  const cls = { published: "t-free", draft: "t-warn", archived: "t-muted" }[status] || "t-muted";
+  return `<span class="tag ${cls}">${esc(EVENT_STATUS[status] || status || "Без статуса")}</span>`;
+}
 
 const ACCESS_KEY = "yp_token";
 const REFRESH_KEY = "yp_refresh";
@@ -215,6 +219,7 @@ function fillCitySelects() {
 }
 
 /* ---------- controls ---------- */
+let toastTimer = 0;
 function announce(message) {
   let live = $("#yp-live");
   if (!live) {
@@ -227,6 +232,13 @@ function announce(message) {
   }
   live.textContent = "";
   setTimeout(() => { live.textContent = message; }, 30);
+  const toast = $("#yp-toast");
+  if (toast) {
+    toast.textContent = message;
+    toast.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("on"), 3200);
+  }
 }
 function showMsg(sel, message, ok = false) {
   const el = typeof sel === "string" ? $(sel) : sel;
@@ -408,6 +420,10 @@ async function api(path, opts = {}) {
     const err = new Error(data.error || statusMessage(res.status));
     err.status = res.status;
     err.code = data.code;
+    /* Для 429 сервер присылает Retry-After — клиент ждёт столько секунд,
+       чтобы не долбить Worker и D1 повторными запросами. */
+    const retryAfter = Number(res.headers.get("Retry-After"));
+    if (Number.isFinite(retryAfter) && retryAfter > 0) err.retryAfter = retryAfter;
     throw err;
   }
   return data;
@@ -533,16 +549,28 @@ function stateNote(empty) {
 function tagsOf(e) {
   return `<div class="tags"><span class="tag ${(DIR_META[e._dir] || {}).t || ""}">${esc(e._dir)}</span><span class="tag ${e._free ? "t-free" : "t-paid"}">${e._free ? "Бесплатно" : "Платно"}</span></div>`;
 }
+function dateBadge(e) {
+  const p = e._p;
+  if (!p) return "";
+  return `<span class="ev-date"><b>${p.d}</b><span>${MS[p.m - 1]}</span></span>`;
+}
 function card(e) {
-  const meta = [e.city, ageText(e)].filter(Boolean).map(esc).join(" · ");
+  const m = DIR_META[e._dir] || {};
   const isFav = state.favs.has(e.id);
   const href = `#/event/${encodeURIComponent(e.id)}`;
-  return `<article class="ev" data-href="${href}" style="cursor:pointer">
-    <div class="dt">${ic("cal")}<span>${esc(dateLine(e))}</span><button type="button" class="fav-ic${isFav ? " on" : ""}" data-fav="${esc(e.id)}" aria-label="${isFav ? "Убрать из избранного" : "В избранное"}" aria-pressed="${isFav ? "true" : "false"}">${ic("heart")}</button></div>
-    <a href="${href}"><h3>${esc(e.title)}</h3></a>
-    <div class="meta">${meta || esc(e.org || "Приднестровье")}</div>
-    <div class="tags"><span class="tag ${(DIR_META[e._dir] || {}).t || ""}">${esc(e._dir)}</span><span class="tag ${e._free ? "t-free" : "t-paid"}">${e._free ? "Бесплатно" : "Платно"}</span>
-    <a class="go" style="margin-left:auto;color:var(--navy);font-weight:800;font-size:.84rem;display:inline-flex;align-items:center;gap:4px" href="${href}">Подробнее ${ic("r")}</a></div>
+  const where = [e.city, e._t].filter(Boolean).map(esc).join(" · ");
+  return `<article class="ev" data-href="${href}">
+    <div class="ev-media" style="background:linear-gradient(155deg,${m.bg || "#efe9df"},#fffdfa 135%)">
+      ${dateBadge(e)}
+      <button type="button" class="fav-ic${isFav ? " on" : ""}" data-fav="${esc(e.id)}" aria-label="${isFav ? "Убрать из избранного" : "В избранное"}" aria-pressed="${isFav ? "true" : "false"}">${ic("heart")}</button>
+      <span class="ic-big" style="color:${m.fg || "var(--accent)"}">${ic(m.ic || "cal")}</span>
+    </div>
+    <div class="ev-body">
+      <a class="ev-title" href="${href}"><h3>${esc(e.title)}</h3></a>
+      <div class="meta">${ic("pin")}${where || esc(e.org || "Приднестровье")}</div>
+      <div class="tags"><span class="tag ${m.t || ""}">${esc(e._dir)}</span><span class="tag ${e._free ? "t-free" : "t-paid"}">${e._free ? "Бесплатно" : "Платно"}</span></div>
+      <div class="ev-foot"><span>${ageText(e) ? esc(ageText(e)) : "Возраст уточняется"}</span><span class="go">Подробнее ${ic("r")}</span></div>
+    </div>
   </article>`;
 }
 function grid(arr, empty) {
@@ -551,6 +579,13 @@ function grid(arr, empty) {
 function chips(key, items, allLabel) {
   const all = [["", allLabel], ...items];
   return `<div class="chips">${all.map(([v, l]) => `<button class="chip${String(state[key]) === String(v) ? " on" : ""}" data-f="${key}" data-v="${esc(v)}" type="button" aria-pressed="${String(state[key]) === String(v) ? "true" : "false"}">${esc(l)}</button>`).join("")}</div>`;
+}
+function syncFilterChips() {
+  $$("[data-f]").forEach(b => {
+    const on = String(state[b.dataset.f]) === String(b.dataset.v);
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
 }
 function filtered() {
   const q = normText(state.q);
@@ -649,11 +684,17 @@ function orgCard(o) {
     tg ? `<a href="${esc(tg)}" target="_blank" rel="noopener">Telegram</a>` : "",
     site ? `<a href="${esc(site)}" target="_blank" rel="noopener">Сайт</a>` : ""
   ].filter(Boolean).join("");
+  const initials = String(o.name || "").trim().split(/\s+/).slice(0, 2)
+    .map(w => w.replace(/[«»"'()]/g, "").charAt(0)).filter(Boolean).join("").toUpperCase();
   return `<div class="ev org">
-    <div class="tags"><span class="tag">${esc(o.type || "Организация")}</span>${o._verified ? `<span class="tag t-free">Проверено</span>` : ""}</div>
-    <h2>${esc(o.name)}</h2>
-    <div class="meta">${esc(o.city)}</div>
-    ${o.description ? `<p style="font-size:.92rem">${esc(o.description)}</p>` : ""}
+    <div class="org-top">
+      <span class="org-ava" aria-hidden="true">${esc(initials || "О")}</span>
+      <div>
+        <h2>${esc(o.name)}${o._verified ? ic("check") : ""}</h2>
+        <div class="meta">${esc([o.type || "Организация", o.city].filter(Boolean).join(" · "))}</div>
+      </div>
+    </div>
+    ${o.description ? `<p>${esc(o.description)}</p>` : ""}
     ${links ? `<div class="org-links">${links}</div>` : ""}
   </div>`;
 }
@@ -679,33 +720,76 @@ function vHome() {
   const near = state.events.filter(e => e._ts >= t0).slice(0, 6);
   const eventsCount = state.loadState === "ok" ? state.events.length : null;
   const orgsCount = state.loadState === "ok" ? state.orgs.length : null;
-  return `<section class="hero"><small>ПЛАТФОРМА ДЛЯ ШКОЛЬНИКОВ</small><h1>Юный Приднестровец</h1>
-    <p>Возможности рядом: кружки, секции, конкурсы, олимпиады и волонтёрство.</p>
-    <div class="sb">${ic("search")}<input id="hq" placeholder="Найти занятие или кружок…" value="${esc(state.q)}" aria-label="Найти занятие"><button class="btn" id="hgo" type="button">Найти ${ic("r")}</button></div>
-    ${eventsCount !== null ? `<div class="hero-meta"><span>${ic("cal")}${eventsCount} событий</span><span>${ic("org")}${orgsCount} организаций</span><span>${ic("pin")}Вся Приднестровская Молдавская Республика</span></div>` : ""}</section>
-    <h2>Направления</h2><div class="dirs">${DIRS.map(d => {
-      const m = DIR_META[d];
-      return `<button class="dir" data-dir="${d}" type="button"><span class="ic" style="background:${m.bg};color:${m.fg}">${ic(m.ic)}</span><span><b>${d}</b><span>${m.sub}</span></span></button>`;
-    }).join("")}</div>
-    <div class="res-hd" style="margin-top:28px"><h2>Ближайшие события</h2><a href="#/search" class="btn sm ghost">Все события ${ic("r")}</a></div>
-    ${grid(near, "Скоро здесь появятся события.")}
-    <h2>Как это работает</h2>
-    <div class="steps">
-      <div class="step"><div class="n">1</div><b>Найдите занятие</b><p>Выберите направление, город и возраст ребёнка или введите запрос в поиск.</p></div>
-      <div class="step"><div class="n">2</div><b>Отправьте заявку</b><p>Нажмите «Записаться» на карточке события и оставьте контакты для связи.</p></div>
-      <div class="step"><div class="n">3</div><b>Ждите ответа</b><p>Организатор свяжется с вами, а статус заявки будет виден в личном кабинете.</p></div>
+  const featured = near[0];
+  const fm = featured ? (DIR_META[featured._dir] || {}) : {};
+  return `<section class="hero" aria-labelledby="heroTitle">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <span class="kicker"><i></i>Кружки, секции и события ПМР</span>
+        <h1 id="heroTitle">Найди своё занятие рядом с домом</h1>
+        <p>Бесплатные и недорогие кружки, секции, олимпиады и волонтёрские проекты в Тирасполе, Бендерах и по всей республике.</p>
+        <div class="sb">${ic("search")}<input id="hq" placeholder="Робототехника, футбол, рисование…" value="${esc(state.q)}" aria-label="Найти занятие"><button class="btn" id="hgo" type="button">Найти</button></div>
+        <div class="hero-chips">${DIRS.map(d => `<a href="#/search?dir=${encodeURIComponent(d)}">${d}</a>`).join("")}</div>
+        ${eventsCount !== null ? `<div class="hero-meta"><span>${ic("cal")}${eventsCount} событий</span><span>${ic("org")}${orgsCount} организаций</span><span>${ic("pin")}Вся Приднестровская Молдавская Республика</span></div>` : ""}
+      </div>
+      ${featured ? `<a class="feature" href="#/event/${encodeURIComponent(featured.id)}">
+        <div class="feature-media" style="background:linear-gradient(155deg,${fm.bg || "#efe9df"},#fffdfa 140%)">
+          ${dateBadge(featured)}
+          <span class="ic-big" style="color:${fm.fg || "var(--accent)"}">${ic(fm.ic || "cal")}</span>
+        </div>
+        <div class="feature-body">
+          <h2 class="feature-title">${esc(featured.title)}</h2>
+          <div class="meta">${ic("clock")}${esc(dateLine(featured))}</div>
+          ${tagsOf(featured)}
+        </div>
+      </a>` : ""}
     </div>
-    <section class="org-cta"><div><h3>Представляете кружок, секцию или школу?</h3><p>Зарегистрируйте организацию по коду от администратора, публикуйте события и получайте заявки от школьников.</p></div>
-      <button class="btn" id="ctaOrgBtn" type="button">Зарегистрировать организацию</button></section>`;
+  </section>
+
+  <div class="sec-hd"><div><h2>Направления</h2><p>Выберите, что интересно — остальное сделает поиск.</p></div>
+    <a class="btn sm ghost" href="#/search">Все события ${ic("r")}</a></div>
+  <div class="dirs">${DIRS.map(d => {
+    const m = DIR_META[d];
+    return `<button class="dir" data-dir="${d}" type="button"><span class="ic" style="background:${m.bg};color:${m.fg}">${ic(m.ic)}</span><span><b>${d}</b><span>${m.sub}</span></span></button>`;
+  }).join("")}</div>
+
+  <div class="sec-hd"><div><h2>Ближайшие события</h2><p>Свободные места и открытая запись.</p></div>
+    <a class="btn sm ghost" href="#/search">Смотреть все ${ic("r")}</a></div>
+  ${grid(near, "Скоро здесь появятся события.")}
+
+  <div class="sec-hd"><div><h2>Как это работает</h2><p>Три шага — и ребёнок уже записан.</p></div></div>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><b>Найдите занятие</b><p>Выберите направление, город и возраст ребёнка или введите запрос в поиск.</p></div>
+    <div class="step"><div class="n">2</div><b>Отправьте заявку</b><p>Нажмите «Записаться» на странице события и оставьте контакты для связи.</p></div>
+    <div class="step"><div class="n">3</div><b>Ждите ответа</b><p>Организатор свяжется с вами, а статус заявки будет виден в личном кабинете.</p></div>
+  </div>
+
+  <section class="org-cta">
+    <div><h3>Проводите занятия для детей?</h3><p>Зарегистрируйте организацию по коду от администратора, публикуйте кружки и события, получайте заявки от школьников — всё в одном кабинете.</p></div>
+    <button class="btn" id="ctaOrgBtn" type="button">Стать организацией</button>
+  </section>`;
 }
 
 function vSearch() {
-  return `<h1>Поиск занятий и событий</h1><div class="sl"><aside><div class="sq">${ic("search")}<input id="sq" placeholder="Название, кружок, место" value="${esc(state.q)}" aria-label="Название занятия">
-    </div><div class="panel"><h2>Фильтры</h2><h3 class="sub">Направление</h3>${chips("dir", DIRS.map(d => [d, d]), "Все")}
-    <h3 class="sub">Город</h3>${chips("city", cityList().map(c => [c, c]), "Все города")}
-    <h3 class="sub">Возраст</h3>${chips("age", AGES.map(a => [a, a + " лет"]), "Любой возраст")}
-    <h3 class="sub">Стоимость</h3>${chips("cost", [["free", "Бесплатные"], ["paid", "Платные"]], "Все")}</div></aside>
-    <section id="res"></section></div>`;
+  const activeCount = ["dir", "city", "age", "cost"].filter(k => state[k]).length;
+  return `<h1>Поиск занятий и событий</h1>
+    <p class="meta" style="margin:-6px 0 18px">Найдите кружок по названию, направлению, городу и возрасту ребёнка.</p>
+    <div class="sl">
+      <aside>
+        <div class="sq">${ic("search")}<input id="sq" placeholder="Название, кружок, место" value="${esc(state.q)}" aria-label="Название занятия"></div>
+        <details class="panel filter-panel" id="filterPanel"${activeCount ? " open" : ""}>
+          <summary class="filter-summary"><span>Фильтры${activeCount ? ` · ${activeCount}` : ""}</span><span class="filter-chev" aria-hidden="true">⌄</span></summary>
+          <div class="filter-body">
+            <h2 class="filter-title">Фильтры</h2>
+            <h3 class="sub">Направление</h3>${chips("dir", DIRS.map(d => [d, d]), "Все")}
+            <h3 class="sub">Город</h3>${chips("city", cityList().map(c => [c, c]), "Все города")}
+            <h3 class="sub">Возраст</h3>${chips("age", AGES.map(a => [a, a + " лет"]), "Любой возраст")}
+            <h3 class="sub">Стоимость</h3>${chips("cost", [["free", "Бесплатные"], ["paid", "Платные"]], "Все")}
+          </div>
+        </details>
+      </aside>
+      <section id="res"></section>
+    </div>`;
 }
 
 function vCal() {
@@ -742,7 +826,9 @@ function vOrgs() {
   const body = list.length
     ? `<div class="grid">${list.map(orgCard).join("")}</div>`
     : (state.orgs.length ? `<div class="note">По вашему запросу организации не найдены.</div>` : stateNote("Организации пока не добавлены."));
-  return `<h1>Организации</h1>${filters}<div id="orgResults">${body}</div>`;
+  return `<h1>Организации</h1>
+    <p class="meta" style="margin:-6px 0 18px">Школы, клубы и отряды, которые проводят занятия для школьников.</p>
+    ${filters}<div id="orgResults">${body}</div>`;
 }
 
 function vEvent(e) {
@@ -750,17 +836,22 @@ function vEvent(e) {
   const isFav = state.favs.has(e.id);
   const row = (i, t, v) => `<div class="row">${ic(i)}<div><b>${t}</b><span>${v}</span></div></div>`;
   return `<button class="back" data-back type="button">${ic("l")}Назад</button>
-    <section class="dh">${tagsOf(e)}<h1>${esc(e.title)}</h1>${e.org ? `<p>${esc(e.org)}</p>` : ""}
+    <section class="dh">
+      <div class="dh-top">${dateBadge(e)}${tagsOf(e)}</div>
+      <h1>${esc(e.title)}</h1>
+      ${e.org ? `<p>${esc(e.org)}</p>` : ""}
       <div class="dh-acts">
         <button class="btn ghost sm" data-fav="${esc(e.id)}" type="button" aria-pressed="${isFav ? "true" : "false"}">${ic("heart")} ${isFav ? "В избранном" : "Сохранить"}</button>
         <button class="btn ghost sm" id="shareEvent" type="button">${ic("share")} Поделиться</button>
       </div>
     </section>
-    <div class="dc"><div class="box"><h2>О занятии</h2>${row("cal", "Когда", esc(dateLine(e)))}${row("pin", "Где", where)}
-      ${ageText(e) ? row("user", "Возраст", esc(ageText(e))) : ""}${row("info", "Условия", e.description ? esc(e.description) : "Подробности уточняйте через платформу.")}</div>
-    <div class="safe"><h3>${ic("lock")}Безопасная запись</h3><p>Личные данные видны только организатору. ${e._verified ? "Информация проверена модератором." : "Перед записью уточните детали у организатора."}</p>
-    <button class="btn" data-apply type="button">Записаться на событие</button>
-    <p class="field-help" style="text-align:center;margin-top:10px">Это заявка, а не оплата. Организатор свяжется с вами.</p></div></div>`;
+    <div class="dc">
+      <div class="box"><h2>О занятии</h2>${row("cal", "Когда", esc(dateLine(e)))}${row("pin", "Где", where)}
+        ${ageText(e) ? row("user", "Возраст", esc(ageText(e))) : ""}${row("info", "Условия", e.description ? esc(e.description) : "Подробности уточняйте через платформу.")}</div>
+      <div class="safe"><h3>${ic("lock")}Безопасная запись</h3><p>Личные данные видны только организатору. ${e._verified ? "Информация проверена модератором." : "Перед записью уточните детали у организатора."}</p>
+        <button class="btn" data-apply type="button">Записаться на событие</button>
+        <p class="field-help">Это заявка, а не оплата. Организатор свяжется с вами.</p></div>
+    </div>`;
 }
 
 function vEventMissing() {
@@ -833,20 +924,26 @@ function vCabinet() {
   } else if (state.cabTab === "orgEvents") {
     const approved = state.myOrg && state.myOrg.status === "approved";
     const editing = state.orgEvents.find(e => e.id === state.cabEditId) || {};
-    if (approved) {
-      body += `<div class="panel"><h2>${state.cabEditId ? "Редактировать событие" : "Добавить новое событие"}</h2>
-        ${eventForm("orgEv", editing)}
-        <div class="msg" id="orgEvMsg" role="status"></div>
-        <div class="acts" style="max-width:420px"><button class="btn" id="orgEvSave" type="button">${state.cabEditId ? "Сохранить изменения" : "Опубликовать событие"}</button>
-        ${state.cabEditId ? `<button class="btn ghost" id="orgEvCancel" type="button">Отмена</button>` : ""}</div></div>`;
-    }
     body += state.orgEvents.length ? `<div class="item-list">${state.orgEvents.map(e => `<div class="item">
-      <div class="item-main"><b>${esc(e.title)}</b>
-        <div class="meta">${esc(e._dir)} · ${esc(e.city)} · ${esc(e.date || "без даты")} · статус: ${esc(EVENT_STATUS[e._status] || e._status)}</div></div>
+      <div class="item-main">
+        <div class="tags" style="margin-bottom:6px">${eventStatusTag(e._status)}</div>
+        <b>${esc(e.title)}</b>
+        <div class="meta">${esc(e._dir)} · ${esc(e.city)} · ${esc(e.date || "без даты")}</div></div>
       <div class="item-acts">
         <button class="btn sm ghost" data-org-edit="${esc(e.id)}" type="button">Изменить</button>
         <button class="btn sm danger" data-org-del="${esc(e.id)}" type="button">Удалить</button>
-      </div></div>`).join("")}</div>` : `<div class="note">У вашей организации пока нет событий.</div>`;
+      </div></div>`).join("")}</div>` : `<div class="note">У вашей организации пока нет событий.${approved ? " Добавьте первое — форма ниже." : ""}</div>`;
+    if (approved) {
+      body += `<details class="acc" id="orgEvForm"${state.cabEditId ? " open" : ""}>
+        <summary>${state.cabEditId ? "Редактировать событие" : "Добавить новое событие"}</summary>
+        <div class="acc-body">
+          ${eventForm("orgEv", editing)}
+          <div class="msg" id="orgEvMsg" role="status"></div>
+          <div class="acts" style="max-width:440px"><button class="btn" id="orgEvSave" type="button">${state.cabEditId ? "Сохранить изменения" : "Опубликовать событие"}</button>
+          ${state.cabEditId ? `<button class="btn ghost" id="orgEvCancel" type="button">Отмена</button>` : ""}</div>
+        </div>
+      </details>`;
+    }
   } else if (state.cabTab === "orgApps") {
     body += state.orgApps.length ? `<div class="item-list">${state.orgApps.map(a => {
       const [lbl, cls] = APP_STATUS[a.status] || APP_STATUS.new;
@@ -892,10 +989,17 @@ function vCabinet() {
     </div>`;
   }
 
-  return `<h1>${esc(state.me.name || "Личный кабинет")}</h1>
-    <div class="meta" style="margin-top:-10px;margin-bottom:14px">${esc(state.me.provider === "telegram"
-      ? [state.me.phone, state.me.telegram ? "@" + state.me.telegram : ""].filter(Boolean).join(" · ") || "Telegram"
-      : state.me.email || "")} · ${isOrg ? "Аккаунт организации" : "Аккаунт участника"}</div>
+  const initials = String(state.me.name || "Личный кабинет").trim().split(/\s+/).slice(0, 2)
+    .map(w => w.replace(/[«»"'()]/g, "").charAt(0)).filter(Boolean).join("").toUpperCase() || "Я";
+  return `<div class="cab-head">
+      <span class="cab-ava" aria-hidden="true">${esc(initials)}</span>
+      <div>
+        <h1>${esc(state.me.name || "Личный кабинет")}</h1>
+        <div class="cab-sub">${esc(state.me.provider === "telegram"
+          ? [state.me.phone, state.me.telegram ? "@" + state.me.telegram : ""].filter(Boolean).join(" · ") || "Telegram"
+          : state.me.email || "")} · ${isOrg ? "Аккаунт организации" : "Аккаунт участника"}</div>
+      </div>
+    </div>
     <div class="subtabs">${tabs.map(([k, l]) => `<button type="button" class="${state.cabTab === k ? "on" : ""}" data-cab-tab="${k}">${l}</button>`).join("")}</div>
     ${body}`;
 }
@@ -927,14 +1031,20 @@ function vAdmin() {
   let body = "";
   if (state.adminTab === "events") {
     const editing = (d.events || []).find(e => e.id === state.adminEditId) || {};
-    body = `<div class="panel"><h2>${state.adminEditId ? "Редактировать событие" : "Добавить событие"}</h2>
-      ${eventForm("admEv", editing)}
-      <div class="msg" id="admEvMsg" role="status"></div>
-      <div class="acts" style="max-width:440px"><button class="btn" id="admEvSave" type="button">${state.adminEditId ? "Сохранить изменения" : "Создать событие"}</button>
-      ${state.adminEditId ? `<button class="btn ghost" id="admEvCancel" type="button">Отмена</button>` : ""}</div></div>
+    body = `<details class="acc" id="admEvForm"${state.adminEditId ? " open" : ""}>
+        <summary>${state.adminEditId ? "Редактировать событие" : "Добавить событие"}</summary>
+        <div class="acc-body">
+          ${eventForm("admEv", editing)}
+          <div class="msg" id="admEvMsg" role="status"></div>
+          <div class="acts" style="max-width:440px"><button class="btn" id="admEvSave" type="button">${state.adminEditId ? "Сохранить изменения" : "Создать событие"}</button>
+          ${state.adminEditId ? `<button class="btn ghost" id="admEvCancel" type="button">Отмена</button>` : ""}</div>
+        </div>
+      </details>
       <div class="item-list">${(d.events || []).map(e => `<div class="item">
-        <div class="item-main"><b>${esc(e.title)}</b>
-          <div class="meta">${esc(e.dir)} · ${esc(e.city)} · ${esc(e.date || "без даты")} · ${esc(e.org || "—")} · <b>${esc(EVENT_STATUS[e.status] || e.status)}</b></div></div>
+        <div class="item-main">
+          <div class="tags" style="margin-bottom:6px">${eventStatusTag(e.status)}<span class="tag t-muted">${esc(e.dir)}</span></div>
+          <b>${esc(e.title)}</b>
+          <div class="meta">${esc(e.city)} · ${esc(e.date || "без даты")} · ${esc(e.org || "Без организатора")}</div></div>
         <div class="item-acts">
           <button class="btn sm ghost" data-adm-ev-edit="${esc(e.id)}" type="button">Изменить</button>
           <button class="btn sm danger" data-adm-ev-del="${esc(e.id)}" type="button">Удалить</button>
@@ -1007,8 +1117,12 @@ function vAdmin() {
     </div>`;
   }
 
-  return `<div class="res-hd"><div><div class="tags" style="margin-bottom:6px"><span class="tag t-free">Администратор</span></div><h1 style="margin:0">Панель управления</h1></div>
-    <div class="item-acts"><button class="btn sm ghost" id="adminRefresh" type="button">Обновить данные</button><button class="btn sm danger" id="adminExit" type="button">Выйти</button></div></div>
+  return `<div class="res-hd">
+      <div><div class="tags" style="margin-bottom:6px"><span class="tag t-free">Администратор</span></div>
+        <h1 style="margin:0">Панель управления</h1>
+        <div class="meta" style="margin-top:4px">Модерация организаций, событий и заявок.</div></div>
+      <div class="item-acts"><button class="btn sm ghost" id="adminRefresh" type="button">Обновить</button><button class="btn sm danger" id="adminExit" type="button">Выйти</button></div>
+    </div>
     <div class="stats">
       <div class="stat"><b>${st.events ?? 0}</b><span>Событий</span></div>
       <div class="stat"><b>${st.pending_orgs ?? 0}</b><span>Организаций на проверке</span></div>
@@ -1026,7 +1140,7 @@ function safeDecode(v) {
 }
 function setActiveTab(key) {
   $$("#tabs a").forEach(a => {
-    const on = a.dataset.r === key;
+    const on = a.dataset.r === key || (key === "admin" && a.dataset.r === "cabinet");
     a.classList.toggle("on", on);
     if (on) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
@@ -1292,21 +1406,91 @@ async function onGoogleCredential(response) {
 /* ---------- вход через Telegram ---------- */
 let tgPoll = null;
 let tgBusy = false;
+let tgAttempt = 0;
 
 function stopTgPolling() {
-  if (tgPoll) { clearInterval(tgPoll); tgPoll = null; }
+  tgAttempt += 1;
+  if (tgPoll?.timer) clearTimeout(tgPoll.timer);
+  tgPoll = null;
   tgBusy = false;
   const wait = $("#tgWait");
   if (wait) wait.hidden = true;
 }
 
+/* Чем дольше человек не подтверждает номер, тем реже спрашиваем сервер. */
+function tgPollDelay(p) {
+  if (p.failures) return Math.min(15000, 2000 * 2 ** Math.min(p.failures, 3));
+  const elapsed = Date.now() - p.startedAt;
+  if (elapsed < 30000) return 2000;
+  if (elapsed < 120000) return 4000;
+  return 8000;
+}
+
+function scheduleTgPoll(p, delay) {
+  if (tgPoll !== p) return;
+  p.timer = setTimeout(() => {
+    p.timer = null;
+    tgPollTick(p);
+  }, delay);
+}
+
+async function tgPollTick(p) {
+  if (tgPoll !== p) return;
+  if (Date.now() > p.deadline) {
+    stopTgPolling();
+    showMsg("#uInfo", "Время ожидания истекло. Нажмите «Продолжить в Telegram» ещё раз.");
+    return;
+  }
+
+  let next = 2000;
+  try {
+    const s = await api("/api/auth/telegram/status?ticket=" + encodeURIComponent(p.ticket));
+    if (tgPoll !== p) return;
+    p.failures = 0;
+    if (s.status === "ok" && s.token) {
+      stopTgPolling();
+      await finishAuth(s, "Вы вошли через Telegram.");
+      return;
+    }
+    if (s.status === "expired") {
+      stopTgPolling();
+      showMsg("#uInfo", "Ссылка устарела. Нажмите «Продолжить в Telegram» ещё раз.");
+      return;
+    }
+    next = tgPollDelay(p);
+  } catch (e) {
+    if (tgPoll !== p) return;
+    if (e.status === 403 || e.code === "blocked") {
+      stopTgPolling();
+      showMsg("#uInfo", e.message || "Аккаунт заблокирован.");
+      return;
+    }
+    if (e.status === 429) {
+      /* Уважаем Retry-After, но не ждём дольше двух минут. */
+      const wait = Number(e.retryAfter) > 0 ? Number(e.retryAfter) : 15;
+      next = Math.min(120, Math.max(5, wait)) * 1000;
+    } else {
+      p.failures += 1;
+      if (p.failures >= 6) {
+        stopTgPolling();
+        showMsg("#uInfo", "Не удалось проверить вход. Проверьте интернет и попробуйте ещё раз.");
+        return;
+      }
+      next = tgPollDelay(p);
+    }
+  }
+  scheduleTgPoll(p, next);
+}
+
 async function startTelegram() {
   if (tgBusy) { stopTgPolling(); return; }
   stopTgPolling();
+  const attempt = tgAttempt;
   tgBusy = true;
   showMsg("#uInfo", "Открываем Telegram…", true);
   try {
     const j = await api("/api/auth/telegram/start", { method: "POST", body: {} });
+    if (attempt !== tgAttempt) return; // окно закрыли, пока ждали ответ
     if (!j.url || !j.ticket) throw new Error("Сервер не выдал ссылку на бота.");
 
     const link = $("#tgLink");
@@ -1316,31 +1500,17 @@ async function startTelegram() {
     try { window.open(j.url, "_blank", "noopener"); } catch { /* окно могло быть заблокировано */ }
     showMsg("#uInfo", "Ждём подтверждения в Telegram…", true);
 
-    const deadline = Date.now() + (Number(j.expiresIn) || 600) * 1000;
-    tgPoll = setInterval(async () => {
-      if (!tgPoll) return;
-      if (Date.now() > deadline) {
-        stopTgPolling();
-        showMsg("#uInfo", "Время ожидания истекло. Нажмите «Продолжить в Telegram» ещё раз.");
-        return;
-      }
-      try {
-        const s = await api("/api/auth/telegram/status?ticket=" + encodeURIComponent(j.ticket));
-        if (s.status === "ok" && s.token) {
-          stopTgPolling();
-          await finishAuth(s, "Вы вошли через Telegram.");
-        } else if (s.status === "expired") {
-          stopTgPolling();
-          showMsg("#uInfo", "Ссылка устарела. Нажмите «Продолжить в Telegram» ещё раз.");
-        }
-      } catch (e) {
-        if (e.code === "blocked" || e.status === 403) {
-          stopTgPolling();
-          showMsg("#uInfo", e.message || "Аккаунт заблокирован.");
-        }
-      }
-    }, 2000);
+    const poll = {
+      ticket: j.ticket,
+      startedAt: Date.now(),
+      deadline: Date.now() + (Number(j.expiresIn) || 600) * 1000,
+      timer: null,
+      failures: 0
+    };
+    tgPoll = poll;
+    scheduleTgPoll(poll, 2000);
   } catch (e) {
+    if (attempt !== tgAttempt) return;
     stopTgPolling();
     showMsg("#uInfo", e.message || "Не удалось начать вход через Telegram.");
   }
@@ -1463,6 +1633,7 @@ document.addEventListener("click", async ev => {
     return;
   }
   if (t.id === "ctaOrgBtn" || t.id === "ftOrgBtn") { openAuth("org"); return; }
+  if (t.id === "ftInstallBtn") { openModal($("#installM")); return; }
   if (t.id === "cabLogin" || t.id === "adminLogin") { openAuth("login"); return; }
   if (t.id === "cabReg") { openAuth("user"); return; }
   if (t.id === "cabRetry") { loadMe(); return; }
@@ -1484,6 +1655,7 @@ document.addEventListener("click", async ev => {
     const key = t.dataset.f;
     if (["q", "dir", "city", "age", "cost"].includes(key)) {
       state[key] = t.dataset.v;
+      syncFilterChips();
       fillRes();
       syncSearchUrl();
     }
@@ -1551,7 +1723,12 @@ document.addEventListener("click", async ev => {
   if (t.dataset.orgEdit) {
     state.cabEditId = t.dataset.orgEdit;
     route();
-    $("#orgEvTitle")?.focus();
+    const box = $("#orgEvForm");
+    if (box) {
+      box.setAttribute("open", "");
+      if (typeof box.scrollIntoView === "function") box.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+    $("#orgEvTitle")?.focus({ preventScroll: true });
     return;
   }
   if (t.id === "orgEvCancel") { state.cabEditId = null; route(); return; }
@@ -1629,7 +1806,12 @@ document.addEventListener("click", async ev => {
   if (t.dataset.admEvEdit) {
     state.adminEditId = t.dataset.admEvEdit;
     route();
-    $("#admEvTitle")?.focus();
+    const box = $("#admEvForm");
+    if (box) {
+      box.setAttribute("open", "");
+      if (typeof box.scrollIntoView === "function") box.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+    $("#admEvTitle")?.focus({ preventScroll: true });
     return;
   }
   if (t.id === "admEvCancel") { state.adminEditId = null; route(); return; }
@@ -1894,6 +2076,48 @@ $("#aSend")?.addEventListener("click", sendApplication);
 $("#lSend")?.addEventListener("click", doLogin);
 $("#tgBtn")?.addEventListener("click", startTelegram);
 $("#oRegister")?.addEventListener("click", doOrgRegister);
+
+/* ---------- PWA: установка на устройство и офлайн-режим ---------- */
+let installEvent = null;
+const installBtn = $("#installBtn");
+const isIosDevice = /iphone|ipad|ipod/i.test(navigator.userAgent);
+function isStandalone() {
+  try { return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; }
+  catch { return false; }
+}
+function refreshInstallBtn() {
+  if (!installBtn) return;
+  installBtn.hidden = isStandalone() || !(installEvent || (isIosDevice && /safari/i.test(navigator.userAgent)));
+}
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  installEvent = e;
+  refreshInstallBtn();
+});
+window.addEventListener("appinstalled", () => {
+  installEvent = null;
+  refreshInstallBtn();
+  announce("Приложение установлено на устройство.");
+});
+installBtn?.addEventListener("click", async () => {
+  if (installEvent) {
+    try {
+      installEvent.prompt();
+      await installEvent.userChoice;
+    } catch { /* пользователь закрыл системное окно */ }
+    installEvent = null;
+    refreshInstallBtn();
+    return;
+  }
+  openModal($("#installM"));
+});
+refreshInstallBtn();
+
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
 
 $$(".mb").forEach(m => m.setAttribute("aria-hidden", "true"));
 window.addEventListener("hashchange", () => { closeModals(); route(); window.scrollTo(0, 0); });
