@@ -1335,6 +1335,7 @@ function initGoogle() {
   }
   const render = () => {
     if (!window.google?.accounts?.id) return false;
+    if (box.dataset.gready === "1") return true;
     if (!googleReady) {
       window.google.accounts.id.initialize({
         client_id: GOOGLE_CLIENT_ID,
@@ -1357,16 +1358,21 @@ function initGoogle() {
       width: 300,
       locale: "ru"
     });
+    box.dataset.gready = "1";
     return true;
   };
   if (render()) return;
 
-  box.textContent = "Загружаем Google…";
+  if (!box.dataset.gwait) {
+    box.dataset.gwait = "1";
+    box.textContent = "Загружаем Google…";
+  }
   let tries = 0;
   const timer = setInterval(() => {
     tries += 1;
     if (render() || tries > 40) {
       clearInterval(timer);
+      delete box.dataset.gwait;
       if (tries > 40) showMsg("#uInfo", "Не удалось загрузить Google. Проверьте интернет и обновите страницу.");
     }
   }, 250);
@@ -1617,7 +1623,11 @@ document.addEventListener("click", async ev => {
   }
 
   if (t.hasAttribute("data-x")) { closeModals(); return; }
-  if (t.dataset.authTab) { authTab(t.dataset.authTab); return; }
+  if (t.dataset.authTab) {
+    authTab(t.dataset.authTab);
+    if (t.dataset.authTab === "user") initGoogle();
+    return;
+  }
   if (t.hasAttribute("data-retry")) { loadPublic(); return; }
   if (t.hasAttribute("data-back")) {
     const ref = document.referrer;
