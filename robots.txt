@@ -1,0 +1,17 @@
+# Юный Приднестровец — https://young-pridnestrovian.duckdns.org/
+# Служебные и технические разделы закрыты от обхода.
+
+User-agent: *
+Allow: /
+Disallow: /Admin.html
+Disallow: /offline.html
+Disallow: /worker/
+Sitemap: https://young-pridnestrovian.duckdns.org/sitemap.xml
+
+User-agent: Yandex
+Allow: /
+Disallow: /Admin.html
+Disallow: /offline.html
+Disallow: /worker/
+Clean-param: utm_source&utm_medium&utm_campaign&utm_term&utm_content&yclid&gclid /
+Sitemap: https://young-pridnestrovian.duckdns.org/sitemap.xml

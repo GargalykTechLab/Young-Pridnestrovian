@@ -33,6 +33,9 @@ admin.js              # логика входа администратора
 manifest.webmanifest  # манифест PWA (RU, standalone, shortcuts)
 sw.js                 # service worker: офлайн-кэш статики
 offline.html          # страница при отсутствии сети
+404.html              # страница «не найдено» для GitHub Pages
+robots.txt            # правила обхода для Google и Яндекса
+sitemap.xml           # карта сайта для поисковых систем
 icons/                # иконки PWA (обычные, maskable, apple-touch)
 tools/make-icons.mjs  # генератор иконок (Node, без зависимостей)
 design-test/          # утверждённый макет варианта А
@@ -116,6 +119,39 @@ node --experimental-sqlite .\worker\tests\run-all.mjs
 
 После публикации обновите версию кэша в `sw.js` (`VERSION`), чтобы
 у пользователей подтянулась новая версия приложения.
+
+## SEO: Google и Яндекс
+
+Сайт подготовлен к индексации в Google и Яндексе без изменения дизайна:
+
+- `index.html` — заголовок и описание с ключевыми словами, `canonical`,
+  Open Graph и Twitter-карточки, микроразметка Schema.org (`WebSite`,
+  `Organization`, `WebPage`), статический контент главной внутри `#app`
+  для роботов, которые не выполняют JavaScript (после загрузки `app.js`
+  заменяет его обычным интерфейсом).
+- `privacy.html` — `canonical`, Open Graph и микроразметка `WebPage`.
+- `Admin.html` и `offline.html` закрыты от индексации (`noindex`).
+- `robots.txt` — правила для Google и Яндекса, `Clean-param` для UTM-меток,
+  ссылка на `sitemap.xml`; служебные страницы и `/worker/` закрыты.
+- `sitemap.xml` — главная и политика конфиденциальности.
+- `404.html` — собственная страница для несуществующих адресов.
+- HTTPS включён принудительно в настройках GitHub Pages.
+
+### Подтверждение прав
+
+- **Google Search Console**: добавьте свойство
+  `https://young-pridnestrovian.duckdns.org/` (тип «Префикс URL»).
+  На сайте уже лежит файл `googlef01296c98797ae59.html`; если он привязан
+  к другому аккаунту, выберите подтверждение мета-тегом и пришлите строку
+  `<meta name="google-site-verification" ...>` — она добавляется в `<head>`
+  `index.html`.
+- **Яндекс Вебмастер**: добавьте сайт
+  `https://young-pridnestrovian.duckdns.org/`, выберите подтверждение
+  мета-тегом и пришлите строку
+  `<meta name="yandex-verification" content="...">` — она добавляется
+  в `<head>` `index.html` рядом с остальными мета-тегами.
+- После подтверждения отправьте `https://young-pridnestrovian.duckdns.org/sitemap.xml`
+  в разделе «Файлы Sitemap» (Яндекс) и «Файлы Sitemap» (Google Search Console).
 
 ## Важно
 
